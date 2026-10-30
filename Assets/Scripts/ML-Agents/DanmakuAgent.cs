@@ -48,9 +48,12 @@ public class DanmakuAgent : Agent
 
     private Vector3 _initialPosition;
     private float _timeSinceMatchEnd = 0f;
-
-    // ヒステリシス射撃管理用
-    private enum ShootingState { Charging, Bursting }
+	// AI自身が記録する領域展開の開始時刻
+	private bool _hasObservedVjtState = false;
+	private bool _lastObservedVjtActive = false;
+	private float _agentVjtStartTime = 0f;
+	// ヒステリシス射撃管理用
+	private enum ShootingState { Charging, Bursting }
     private ShootingState _currentShootingState = ShootingState.Bursting;
     private float _mpReadyThreshold = 80f;
     private float _mpSaveThreshold = 25f;
@@ -97,10 +100,19 @@ public class DanmakuAgent : Agent
         playerMove = GetComponent<PlayerMove>();
         hitHandler = GetComponentInChildren<PlayerHitHandler>();
         skillManager = GetComponent<SkillManager>();
-        statusManager = GetComponent<PlayerStatusManager>();
         _initialPosition = transform.position;
 
-        if (playerID == 2)
+		statusManager = GetComponent<PlayerStatusManager>();
+
+		if (statusManager == null) {
+			statusManager = GetComponentInParent<PlayerStatusManager>();
+		}
+
+		if (statusManager == null) {
+			statusManager = GetComponentInChildren<PlayerStatusManager>();
+		}
+
+		if (playerID == 2)
         {
             _useAutoEvadeAI = GameSelectionData.UseAutoEvadeAI;
             Debug.Log($"<color=magenta>🤖【AI同期】2Pエージェント生成。自動回避AI状態: {_useAutoEvadeAI}</color>");
@@ -291,15 +303,21 @@ public class DanmakuAgent : Agent
 
     // 🌟【新規追加】：チャージ段階をランダムかつ動的に変動させるための保持変数
     public int _aiDynamicChargeTarget = 55;
-    public override void OnActionReceived(ActionBuffers actions)
-    {
-        if (!PlayerMove.CanInput || (hitHandler != null && hitHandler.currentState != PlayerHitHandler.PlayerState.Normal))
-        {
-            if (playerMove != null) playerMove.currentFrameInput = new PlayerMove.ReplayFrame();
-            return;
-        }
+	public override void OnActionReceived(ActionBuffers actions) {
+		UpdateAgentVjtTimer();
 
-        var discrete = actions.DiscreteActions;
+		if (!PlayerMove.CanInput ||
+			(hitHandler != null &&
+			 hitHandler.currentState != PlayerHitHandler.PlayerState.Normal)) {
+			if (playerMove != null)
+				playerMove.currentFrameInput = new PlayerMove.ReplayFrame();
+
+			return;
+		}
+
+		// 以下は既存処理
+
+		var discrete = actions.DiscreteActions;
 
         float h = 0, v = 0;
         if (discrete[0] == 1) h = -1; else if (discrete[0] == 2) h = 1;
@@ -339,22 +357,6 @@ public class DanmakuAgent : Agent
 
         bool autoSlowToggle = (discrete[3] == 1);
 
-        if (skipFrameTimer > 0 && _useAutoEvadeAI)
-        {
-            if (playerMove != null)
-            {
-                PlayerMove.ReplayFrame keptInput = playerMove.currentFrameInput;
-                UpdateAttackFrameAction(attackAction, autoSlowToggle, ref keptInput);
-                playerMove.currentFrameInput = keptInput;
-            }
-            return;
-        }
-        else
-        {
-            if (GameDifficultyManager.CurrentDifficulty == GameDifficulty.Easy) skipFrameTimer = 15;
-            else if (GameDifficultyManager.CurrentDifficulty == GameDifficulty.Normal) skipFrameTimer = 6;
-            else skipFrameTimer = 0;
-        }
 
         PlayerMove.ReplayFrame frameInput = new PlayerMove.ReplayFrame
         {
@@ -363,41 +365,65 @@ public class DanmakuAgent : Agent
             slow = autoSlowToggle
         };
 
-        PlayerSkillData charData =
-            statusManager != null ? statusManager.characterData : null;
+		// 現在選択されているスキルのチャージ設定を取得
+		PlayerSkillData charData =
+			statusManager != null ? statusManager.characterData : null;
 
-        // 現在選択されているスキルのチャージ設定を取得
-        bool isChargeSkill = false;
-        Vector2 chargeDuration = Vector2.zero;
+		bool isChargeSkill = false;
+		Vector2 chargeDuration = Vector2.zero;
 
-        if (charData != null)
-        {
-            switch (attackAction)
-            {
-                case 1:
-                    isChargeSkill = charData.skillZ.isChargeSkill;
-                    chargeDuration = _zChargeDuration;
-                    break;
+		// チャージスキルはフレーム間引きを適用しない
+		if (skipFrameTimer > 0 && _useAutoEvadeAI && !isChargeSkill) {
+			if (playerMove != null) {
+				PlayerMove.ReplayFrame keptInput =
+					playerMove.currentFrameInput;
 
-                case 2:
-                    isChargeSkill = charData.skillX.isChargeSkill;
-                    chargeDuration = _xChargeDuration;
-                    break;
+				UpdateAttackFrameAction(
+					attackAction,
+					autoSlowToggle,
+					ref keptInput
+				);
 
-                case 3:
-                    isChargeSkill = charData.skillC.isChargeSkill;
-                    chargeDuration = _cChargeDuration;
-                    break;
+				playerMove.currentFrameInput = keptInput;
+			}
 
-                case 4:
-                    isChargeSkill = charData.skillV.isChargeSkill;
-                    chargeDuration = _vChargeDuration;
-                    break;
-            }
-        }
+			return;
+		} else {
+			if (GameDifficultyManager.CurrentDifficulty == GameDifficulty.Easy)
+				skipFrameTimer = 15;
+			else if (GameDifficultyManager.CurrentDifficulty == GameDifficulty.Normal)
+				skipFrameTimer = 6;
+			else
+				skipFrameTimer = 0;
+		}
 
-        // チャージスキルを選択している場合
-        if (attackAction >= 1 && attackAction <= 4 && isChargeSkill)
+
+		if (charData != null) {
+			switch (attackAction) {
+				case 1:
+					isChargeSkill = charData.skillZ.isChargeSkill;
+					chargeDuration = _zChargeDuration;
+					break;
+
+				case 2:
+					isChargeSkill = charData.skillX.isChargeSkill;
+					chargeDuration = _xChargeDuration;
+					break;
+
+				case 3:
+					isChargeSkill = charData.skillC.isChargeSkill;
+					chargeDuration = _cChargeDuration;
+					break;
+
+				case 4:
+					isChargeSkill = charData.skillV.isChargeSkill;
+					chargeDuration = _vChargeDuration;
+					break;
+			}
+		}
+
+		// チャージスキルを選択している場合
+		if (attackAction >= 1 && attackAction <= 4 && isChargeSkill)
         {
             // 別のスキルに切り替わったらチャージ状態を初期化
             if (_aiCurrentChargingSkillSlot != attackAction)
@@ -457,17 +483,40 @@ public class DanmakuAgent : Agent
 
     }
 
-    private void UpdateAttackFrameAction(int attackAction, bool autoSlow, ref PlayerMove.ReplayFrame frame)
-    {
-        frame.shotZ = (attackAction == 1);
-        frame.shotX = (attackAction == 2);
-        frame.shotC = (attackAction == 3);
-        frame.shotV = (attackAction == 4);
-        frame.ultimate = (attackAction == 5);
-        frame.slow = autoSlow;
-    }
+	private void UpdateAttackFrameAction(
+		int attackAction,
+		bool autoSlow,
+		ref PlayerMove.ReplayFrame frame) {
+		bool allowEX = true;
 
-    public override void Heuristic(in ActionBuffers actionsOut)
+		// VJT中はAI側のEX使用条件を必ず確認
+		if (statusManager != null && statusManager.isSpellCardActive) {
+			allowEX = IsAIEXAllowed();
+		}
+
+		frame.shotZ = (attackAction == 1);
+		frame.shotX = (attackAction == 2);
+		frame.shotC = (attackAction == 3);
+		frame.shotV = (attackAction == 4);
+
+		// EX使用条件を満たさない場合は絶対に入力しない
+		frame.ultimate = (attackAction == 5 && allowEX);
+
+		frame.slow = autoSlow;
+
+		if (attackAction == 5) {
+			Debug.LogWarning(
+				$"[AI EX INPUT] " +
+				$"PlayerID={playerID}, " +
+				$"VJT={(statusManager != null && statusManager.isSpellCardActive)}, " +
+				$"EXAllowed={allowEX}, " +
+				$"UltimateInput={frame.ultimate}, " +
+				$"Elapsed={Time.time - _agentVjtStartTime:F2}"
+			);
+		}
+	}
+
+	public override void Heuristic(in ActionBuffers actionsOut)
     {
         if (!PlayerMove.CanInput || (hitHandler != null && hitHandler.currentState != PlayerHitHandler.PlayerState.Normal)) return;
 
@@ -543,58 +592,69 @@ public class DanmakuAgent : Agent
 
         if (inputSet.slow != null && inputSet.slow.action != null && inputSet.slow.action.IsPressed()) discrete[3] = 1;
     }
-    /// <summary>
-    /// 🤖【AI専用】：領域展開中のEX（ULT）使用を厳しく制限するルール関数
-    /// </summary>
-    private bool IsAIEXAllowed()
-    {
-        if (statusManager == null || !statusManager.isSpellCardActive) return true;
+	private bool IsAIEXAllowed() {
+		if (statusManager == null)
+			return false;
 
-        // 🌟【AIのみの制限】：領域発動からの経過時間が「8秒（8.0秒）」未満のときは、AIは絶対にEXを使用させない！
-        if (statusManager.timeSinceVJTActivated < 8.0f)
-        {
-            return false;
-        }
+		UpdateAgentVjtTimer();
 
-        float vjtHpRatio = (statusManager.spellMaxHP > 0f) ? (statusManager.spellHP / statusManager.spellMaxHP) : 1f;
-        float vjtRemainingTime = statusManager.spellTimer;
+		// 領域展開中でなければ通常のEX使用条件に従う
+		if (!statusManager.isSpellCardActive)
+			return true;
 
-        // 🌟【ピンチ時の即時使用・締めでの使用】：体力が10％以下（0.1以下）に落ちた大ピンチ、または残り時間がわずかなときはEXを許可
-        if (vjtHpRatio <= 0.1f || vjtRemainingTime <= 2.0f)
-        {
-            return true;
-        }
+		// AI側で記録した開始時刻から8秒経過していない
+		float elapsed = Time.time - _agentVjtStartTime;
 
-        return false;
-    }
-    private bool IsVjtCancelAllowed()
-    {
-        if (statusManager == null || !statusManager.isSpellCardActive) return true;
+		if (elapsed < 8f)
+			return false;
 
-        // 🌟 1. 領域発動からの経過時間が「8秒（8.0秒）」未満のときは、絶対にEXスキル（必殺）を許可しない！
-        if (statusManager.timeSinceVJTActivated < 8.0f)
-        {
-            return false;
-        }
+		float hpRatio = statusManager.spellMaxHP > 0f
+			? statusManager.spellHP / statusManager.spellMaxHP
+			: 1f;
 
-        // 💡 2. 領域のバリア体力の割合を計算（0.0 ～ 1.0）
-        float vjtHpRatio = (statusManager.spellMaxHP > 0f) ? (statusManager.spellHP / statusManager.spellMaxHP) : 1f;
-        float vjtRemainingTime = statusManager.spellTimer;
+		float remainingTime = statusManager.spellTimer;
 
-        // 🌟 3. 【最重要要件】：体力が10％を切っている（vjtHpRatio <= 0.1f）場合は、即座にEX（反撃）を許可する！
-        if (vjtHpRatio <= 0.1f)
-        {
-            return true;
-        }
+		// 8秒経過後、HP10%以下または残り時間2秒以下で許可
+		return hpRatio <= 0.1f || remainingTime <= 2f;
+	}
 
-        // 4. 領域の残り時間がわずか（例: 2秒以下）になった場合も締めとしてEXを許可
-        if (vjtRemainingTime <= 2.0f)
-        {
-            return true;
-        }
+	private bool IsVjtCancelAllowed() {
+		return IsAIEXAllowed();
+	}
+	private void UpdateAgentVjtTimer() {
+		if (statusManager == null) return;
 
-        return false;
-    }
+		bool isActive = statusManager.isSpellCardActive;
+
+		// 初回検出
+		if (!_hasObservedVjtState) {
+			_hasObservedVjtState = true;
+			_lastObservedVjtActive = isActive;
+
+			if (isActive) {
+				_agentVjtStartTime = Time.time;
+			}
+
+			return;
+		}
+
+		// 領域展開が新しく発動した瞬間
+		if (isActive && !_lastObservedVjtActive) {
+			_agentVjtStartTime = Time.time;
+
+			Debug.Log(
+				$"<color=cyan>[AI] 領域展開を検知。EX使用制限開始: {Time.time}</color>"
+			);
+		}
+
+		// 領域展開が終了したらリセット
+		if (!isActive) {
+			_agentVjtStartTime = 0f;
+		}
+
+		_lastObservedVjtActive = isActive;
+	}
+
 
     private bool isHpLowAndTimeOut(float hpRatio, float remTime)
     {
@@ -834,11 +894,24 @@ public class DanmakuAgent : Agent
         PlayerSkillData charData = (statusManager != null) ? statusManager.characterData : null;
 
         int selectedSkill = 0;
+		if (isMyVjtActive) {
+			float elapsed = Time.time - _agentVjtStartTime;
 
-        // =========================================================================
-        // 🔮 1. 領域展開（VJT）のAI発動判定
-        // =========================================================================
-        if (!_disableEXAndVJTForDemo && statusManager != null && !statusManager.isSpellCardActive && !statusManager.isOverheated)
+			Debug.Log(
+				$"[AI EX CHECK] " +
+				$"PlayerID={playerID}, " +
+				$"VJT={statusManager.isSpellCardActive}, " +
+				$"Elapsed={elapsed:F2}, " +
+				$"StatusElapsed={statusManager.timeSinceVJTActivated:F2}, " +
+				$"HP={statusManager.spellHP}/{statusManager.spellMaxHP}, " +
+				$"Remaining={statusManager.spellTimer:F2}, " +
+				$"EXReady={isUltReady}"
+			);
+		}
+		// =========================================================================
+		// 🔮 1. 領域展開（VJT）のAI発動判定
+		// =========================================================================
+		if (!_disableEXAndVJTForDemo && statusManager != null && !statusManager.isSpellCardActive && !statusManager.isOverheated)
         {
             if (currentUltGauge >= 200f && distanceToEnemy <= 6.5f)
             {
@@ -846,36 +919,31 @@ public class DanmakuAgent : Agent
             }
         }
 
-        // =========================================================================
-        // 👑 EXスキル（ULT）のAI発動判定
-        // =========================================================================
-        bool canUseEX = false;
-        if (isMyVjtActive)
-        {
-            // 🤖 AIは領域中のEX使用に IsAIEXAllowed()（8秒経過 ＆ ピンチ等）の制限を強制
-            canUseEX = isUltReady && IsAIEXAllowed();
-        }
-        else
-        {
-            canUseEX = isUltReady && (currentUltGauge >= 100f);
-        }
+		// =========================================================================
+		// 👑 EXスキル（ULT）のAI発動判定
+		// =========================================================================
+		// EXスキル（ULT）のAI発動判定
+		bool canUseEX = false;
 
-        if (canUseEX && !_disableEXAndVJTForDemo)
-        {
-            if (isMyVjtActive)
-            {
-                if (IsAIEXAllowed())
-                {
-                    return 5; // EX発動
-                }
-            }
-            else if (!isMyVjtActive && (currentUltGauge >= 300f || (currentUltGauge >= 200f && distanceToEnemy <= 8.5f) || (currentUltGauge >= 100f && distanceToEnemy < 4.0f)))
-            {
-                return 5; // EX発動
-            }
-        }
+		if (isMyVjtActive) {
+			// VJT中はAI専用の使用制限を適用
+			canUseEX = isUltReady && IsAIEXAllowed();
+		} else {
+			canUseEX = isUltReady && currentUltGauge >= 100f;
+		}
 
-        if (_aiSkillIntervalTimer > 0f) return 0;
+		if (canUseEX && !_disableEXAndVJTForDemo) {
+			if (isMyVjtActive) {
+				return 5;
+			} else if (
+				  currentUltGauge >= 300f ||
+				  (currentUltGauge >= 200f && distanceToEnemy <= 8.5f) ||
+				  (currentUltGauge >= 100f && distanceToEnemy < 4.0f)) {
+				return 5;
+			}
+		}
+
+		if (_aiSkillIntervalTimer > 0f) return 0;
 
         float highThreshold = maxMP * 0.8f;
         float lowThreshold = maxMP * 0.1f;

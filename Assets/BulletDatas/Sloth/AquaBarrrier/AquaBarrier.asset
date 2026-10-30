@@ -17,9 +17,16 @@ MonoBehaviour:
   bulletPrefab: {fileID: 7699670774643920682, guid: 0e63d136279355f49a5ad1d3c75c0980, type: 3}
   sizeType: 0
   bulletScale: 1
-  radius: 0.9
+  radius: 3.2
   colliderOffset: {x: 0, y: 0}
+  rotateContinuously: 0
+  angularVelocity: 0
+  rotateSpriteWithAngle: 1
   damage: 30
+  useRangeDeceleration: 0
+  decelerationStartFrame: 30
+  decelerationDurationFrames: 20
+  isContinuousDamageBullet: 0
   bulletSprite: {fileID: 140215028, guid: f73f6683aabc3f845a0e90fcae0d0fd7, type: 3}
   animationSprites: []
   animationFPS: 20

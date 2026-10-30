@@ -720,8 +720,65 @@ public class PlayerDanmakuEmitter : MonoBehaviour
         RestoreSpeedSafety(myMove); //
     }
 
+	protected bool IsSkillButtonPressed(PlayerStatusManager status, int skillIndex) {
+		if (status == null)
+			return false;
 
-    protected void PlaySkillSE(string path)
+		PlayerMove move = _rootOwner != null
+			? _rootOwner.GetComponent<PlayerMove>()
+			: GetComponentInParent<PlayerMove>();
+
+		DanmakuAgent agent = GetComponentInParent<DanmakuAgent>();
+
+		// AI・リプレイの入力を取得
+		if (move != null &&
+			((agent != null && agent._useAutoEvadeAI) ||
+			 move.currentMode == PlayerMove.ReplayMode.Playing)) {
+			var input = move.currentFrameInput;
+
+			switch (skillIndex) {
+				case 0: return input.shotZ;
+				case 1: return input.shotX;
+				case 2: return input.shotC;
+				case 3: return input.shotV;
+			}
+
+			return false;
+		}
+
+		// 通常プレイヤーの入力を取得
+		if (InputManager.Instance == null)
+			return false;
+
+		var inputSet = status.playerId == 2
+			? InputManager.Instance.player2
+			: InputManager.Instance.player1;
+
+		switch (skillIndex) {
+			case 0:
+				return inputSet.skillZ != null &&
+					   inputSet.skillZ.action != null &&
+					   inputSet.skillZ.action.IsPressed();
+
+			case 1:
+				return inputSet.skillX != null &&
+					   inputSet.skillX.action != null &&
+					   inputSet.skillX.action.IsPressed();
+
+			case 2:
+				return inputSet.skillC != null &&
+					   inputSet.skillC.action != null &&
+					   inputSet.skillC.action.IsPressed();
+
+			case 3:
+				return inputSet.skillV != null &&
+					   inputSet.skillV.action != null &&
+					   inputSet.skillV.action.IsPressed();
+		}
+
+		return false;
+	}
+	protected void PlaySkillSE(string path)
     {
         string clip = string.IsNullOrEmpty(path) ? SEPath.SHOT1 : path;
         if (SEManager.Instance != null)

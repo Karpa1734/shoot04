@@ -92,11 +92,10 @@ public class Emitter_Envy : PlayerDanmakuEmitter
                 {
                     elapsed += Time.deltaTime;
 
-                    if (!IsZButtonPressed(myStatus))
-                    {
-                        yield break;
-                    }
-                    yield return null;
+					if (!IsSkillButtonPressed(myStatus, 0)) {
+						yield break;
+					}
+					yield return null;
                 }
             }
         }
@@ -127,19 +126,7 @@ public class Emitter_Envy : PlayerDanmakuEmitter
         }
     }
 
-    private bool IsZButtonPressed(PlayerStatusManager status)
-    {
-        if (status == null || InputManager.Instance == null) return false;
-
-        var inputSet = (status.playerId == 2) ? InputManager.Instance.player2 : InputManager.Instance.player1;
-        if (inputSet.skillZ != null && inputSet.skillZ.action != null)
-        {
-            return inputSet.skillZ.action.IsPressed();
-        }
-
-        return Input.GetKey(KeyCode.L) || Input.GetKey(KeyCode.Z);
-    }
-
+ 
     protected override IEnumerator ExecuteSkillX(PlayerSkillData.SkillSettings s)
     {
         _activeSkillCoroutines++;
@@ -430,7 +417,7 @@ public class Emitter_Envy : PlayerDanmakuEmitter
 
                 float centerAngle = GetAngleToTarget(transform.position) + s.angleOffset;
 
-                int waveCount = wasSpellActive ? 6 : 4;
+                int waveCount = wasSpellActive ? 5 : 3;
                 for (int wave = 0; wave < waveCount; wave++)
                 {
                     float waveCenter = Random.Range(centerAngle - 60f, centerAngle + 60f);

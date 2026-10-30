@@ -175,16 +175,29 @@ public class EnemyLaserBeam : MonoBehaviour
         }
     }
 
-    private void ApplyTeamSettings(GameObject shooter)
-    {
-        gameObject.tag = "Laser";
-        var myStatus = shooter.GetComponentInParent<PlayerStatusManager>();
-        int ownerId = (myStatus != null) ? myStatus.playerId : 1;
-        int layer = LayerMask.NameToLayer(ownerId == 1 ? "Player1Bullet" : "Player2Bullet");
-        gameObject.layer = layer;
-    }
+	private void ApplyTeamSettings(GameObject shooter) {
+		gameObject.tag = "Laser";
 
-    private void InitializeBase(float length, float width, BulletManager.LaserColor color, int delay)
+		var myStatus = shooter.GetComponentInParent<PlayerStatusManager>();
+		int ownerId = (myStatus != null) ? myStatus.playerId : 1;
+
+		int layer = LayerMask.NameToLayer(
+			ownerId == 1 ? "Player1Bullet" : "Player2Bullet"
+		);
+
+		// ルートと子オブジェクトすべてにレイヤーを適用
+		SetLayerRecursively(transform, layer);
+	}
+
+	private void SetLayerRecursively(Transform target, int layer) {
+		target.gameObject.layer = layer;
+
+		foreach (Transform child in target) {
+			SetLayerRecursively(child, layer);
+		}
+	}
+
+	private void InitializeBase(float length, float width, BulletManager.LaserColor color, int delay)
     {
         visualSet = BulletManager.Instance.GetLaserSet(color);
         this.currentLength = length;
@@ -405,17 +418,28 @@ public class EnemyLaserBeam : MonoBehaviour
         }
     }
 
-    private void OnTriggerStay2D(Collider2D collision)
-    {
-        if (!isFired || isClosing || elapsedFrames < delayFrames) return;
-        if (collision.CompareTag(_targetTag) && _hitTimer <= 0)
-        {
-            collision.SendMessage("OnHit", _damage, SendMessageOptions.DontRequireReceiver);
-            _hitTimer = 0.1f;
-        }
-    }
+	private void OnTriggerStay2D(Collider2D collision) {
+		if (!isFired || isClosing || elapsedFrames < delayFrames) return;
 
-    private void ApplyTransform(LaserTransformData t)
+		// 自分自身の所有者には当たらない
+		if (_rootOwner != null) {
+			PlayerStatusManager hitStatus =
+				collision.GetComponentInParent<PlayerStatusManager>();
+
+			PlayerStatusManager ownerStatus =
+				_rootOwner.GetComponentInParent<PlayerStatusManager>();
+
+			if (hitStatus != null && hitStatus == ownerStatus)
+				return;
+		}
+
+		if (collision.CompareTag(_targetTag) && _hitTimer <= 0) {
+			collision.SendMessage("OnHit", _damage, SendMessageOptions.DontRequireReceiver);
+			_hitTimer = 0.1f;
+		}
+	}
+
+	private void ApplyTransform(LaserTransformData t)
     {
         if (t.startClosing && !isClosing)
         {

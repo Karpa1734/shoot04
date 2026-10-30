@@ -21,119 +21,112 @@ public class Emitter_Gluttony : PlayerDanmakuEmitter
     private bool _jawReleased = false;
     private int _openSettleFrameCounter = 0;
 
-    protected override IEnumerator ExecuteSkillZ(PlayerSkillData.SkillSettings s)
-    {
-        _activeSkillCoroutines++;
+	protected override IEnumerator ExecuteSkillZ(PlayerSkillData.SkillSettings s) {
+		_activeSkillCoroutines++;
 
-        PlayerStatusManager myStatus = GetComponentInParent<PlayerStatusManager>();
-        PlayerMove myMove = _rootOwner != null ? _rootOwner.GetComponent<PlayerMove>() : GetComponentInParent<PlayerMove>();
+		PlayerStatusManager myStatus = GetComponentInParent<PlayerStatusManager>();
+		PlayerMove myMove = _rootOwner != null
+			? _rootOwner.GetComponent<PlayerMove>()
+			: GetComponentInParent<PlayerMove>();
 
+		PlayerAnimation pAnim = GetComponentInChildren<PlayerAnimation>();
 
-        if (myMove != null && !_isEXSkillActive)
-            myMove.skillSpeedMultiplier = s.moveSpeedMultiplier;
+		if (pAnim == null && _rootOwner != null)
+			pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
 
-        if (myStatus == null)
-        {
-            _activeSkillCoroutines--;
-            yield break;
-        }
+		try {
+			if (myStatus == null)
+				yield break;
 
-        PlayerAnimation pAnim = GetComponentInChildren<PlayerAnimation>();
-        if (pAnim == null && _rootOwner != null) pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
-        _preparedJawBullets.Clear();
-        _jawSetupBuilt = false;
-        _jawReleased = false;
-        _openSettleFrameCounter = 0;
+			if (myMove != null && !_isEXSkillActive)
+				myMove.skillSpeedMultiplier = s.moveSpeedMultiplier;
 
-        _fangCenter = ResolveMouthCenter();
-        _fangAxisAngle = Random.Range(0f, 360f);
-        _fangHalfWidth = Random.Range(1.5f, 2.3f);
+			_preparedJawBullets.Clear();
+			_jawSetupBuilt = false;
+			_jawReleased = false;
+			_openSettleFrameCounter = 0;
+			_gluttonyZChargeTime = 0f;
 
-        bool isSpellActive = myStatus != null && myStatus.isSpellCardActive;
+			_fangCenter = ResolveMouthCenter();
+			_fangAxisAngle = Random.Range(0f, 360f);
+			_fangHalfWidth = Random.Range(1.5f, 2.3f);
 
-        // スペル中は設置幅を広げる
-        ComputeFixedJawAngles(isSpellActive);
+			bool isSpellActive = myStatus.isSpellCardActive;
 
+			ComputeFixedJawAngles(isSpellActive);
 
-        float maxCharge = 0.9f;
+			float maxCharge = 0.9f;
 
-        PlaySkillSE(SEPath.SHOT1);
-        try
-        {
-            if (pAnim != null)
-            {
-                Animator anim = pAnim.GetComponentInChildren<Animator>();
+			PlaySkillSE(SEPath.SHOT1);
 
-                if (anim != null)
-                {
-                    anim.ResetTrigger("SkillZ2");
-                    anim.ResetTrigger("SkillZ");
-                    anim.SetTrigger("SkillZ");
-                }
-            }
-            while (true)
-            {
-                if (!PlayerMove.CanShoot)
-                    break;
+			if (pAnim != null) {
+				Animator anim = pAnim.GetComponentInChildren<Animator>();
 
-                if (IsZButtonPressed(myStatus))
-                {
-                    _gluttonyZChargeTime += Time.deltaTime;
-                    _gluttonyZChargeTime = Mathf.Min(_gluttonyZChargeTime, maxCharge);
+				if (anim != null) {
+					anim.ResetTrigger("SkillZ2");
+					anim.ResetTrigger("SkillZ");
+					anim.SetTrigger("SkillZ");
+				}
+			}
 
-                    if (!_jawSetupBuilt)
-                    {
-                        BuildJawSetup(s, isSpellActive);
-                        _jawSetupBuilt = true;
-                    }
+			// ボタンを押している間、チャージを継続
+			while (PlayerMove.CanShoot &&
+				   IsSkillButtonPressed(myStatus, 0)) {
+				_gluttonyZChargeTime += Time.deltaTime;
+				_gluttonyZChargeTime = Mathf.Min(
+					_gluttonyZChargeTime,
+					maxCharge
+				);
 
-                    UpdateJawSetupDuringCharge();
-                    yield return null;
+				if (!_jawSetupBuilt) {
+					BuildJawSetup(s, isSpellActive);
+					_jawSetupBuilt = true;
+				}
 
-                    break;
-                }
+				UpdateJawSetupDuringCharge();
 
-                break;
-            }
+				yield return null;
+			}
 
-            if (!_jawSetupBuilt)
-                yield break;
+			if (!_jawSetupBuilt)
+				yield break;
 
-            while (_openSettleFrameCounter < OPEN_SETTLE_FRAMES)
-            {
-                _openSettleFrameCounter++;
-                UpdateJawSetupDuringCharge();
-                yield return null;
-            }
+			// 口が開くまでの待機
+			while (_openSettleFrameCounter < OPEN_SETTLE_FRAMES) {
+				_openSettleFrameCounter++;
 
-            float chargeRatio = Mathf.Clamp01(_gluttonyZChargeTime / maxCharge);
+				UpdateJawSetupDuringCharge();
 
+				yield return null;
+			}
 
+			float chargeRatio = Mathf.Clamp01(
+				_gluttonyZChargeTime / maxCharge
+			);
 
-            // 弾幕を動かし始める
-            ReleaseJawBullets(s, chargeRatio);
-            _jawReleased = true;
-        }
-        finally
-        {
-            if (!_jawReleased)
-            {
-                CleanupPreparedBullets();
-            }
+			// 弾幕を解放
+			ReleaseJawBullets(s, chargeRatio);
 
-            _preparedJawBullets.Clear();
-            _gluttonyZChargeTime = 0f;
-            _openSettleFrameCounter = 0;
+			_jawReleased = true;
+		} finally {
+			if (!_jawReleased)
+				CleanupPreparedBullets();
 
-            if (myMove != null && !_isEXSkillActive)
-                myMove.skillSpeedMultiplier = 1.0f;
+			_preparedJawBullets.Clear();
+			_gluttonyZChargeTime = 0f;
+			_openSettleFrameCounter = 0;
 
-            _activeSkillCoroutines--;
-            if (_activeSkillCoroutines < 0) _activeSkillCoroutines = 0;
-        }
-    }
+			if (myMove != null && !_isEXSkillActive)
+				myMove.skillSpeedMultiplier = 1.0f;
 
-    protected override IEnumerator ExecuteSkillX(PlayerSkillData.SkillSettings s)
+			_activeSkillCoroutines--;
+
+			if (_activeSkillCoroutines < 0)
+				_activeSkillCoroutines = 0;
+		}
+	}
+
+	protected override IEnumerator ExecuteSkillX(PlayerSkillData.SkillSettings s)
     {
         _activeSkillCoroutines++;
 
@@ -189,10 +182,10 @@ public class Emitter_Gluttony : PlayerDanmakuEmitter
                 if (myMove != null && myMove.currentEnergy < s.cost)
                     break;
 
-                if (!IsXButtonPressed(myStatus))
-                    break;
+				if (!IsSkillButtonPressed(myStatus, 1))
+					break;
 
-                int shotCount = 6;
+				int shotCount = 6;
                 float baseSpeed = 6.0f;
 
                 Vector3 targetCenter = GetOpponentCenterOrFallback(myMove);
@@ -229,10 +222,10 @@ public class Emitter_Gluttony : PlayerDanmakuEmitter
                 {
                     elapsed += Time.deltaTime;
 
-                    if (!IsXButtonPressed(myStatus))
-                        yield break;
+					if (!IsSkillButtonPressed(myStatus, 1))
+						yield break;
 
-                    yield return null;
+					yield return null;
                 }
             }
         }
@@ -599,16 +592,6 @@ public class Emitter_Gluttony : PlayerDanmakuEmitter
         return transform.position + dir * 2.5f;
     }
 
-    private bool IsZButtonPressed(PlayerStatusManager status)
-    {
-        if (status == null || InputManager.Instance == null) return false;
-
-        var inputSet = (status.playerId == 2) ? InputManager.Instance.player2 : InputManager.Instance.player1;
-        if (inputSet.skillZ != null && inputSet.skillZ.action != null)
-            return inputSet.skillZ.action.IsPressed();
-
-        return Input.GetKey(KeyCode.L) || Input.GetKey(KeyCode.Z);
-    }
 
     private Vector3 GetOpponentCenterOrFallback(PlayerMove me)
     {
@@ -659,16 +642,6 @@ public class Emitter_Gluttony : PlayerDanmakuEmitter
         return new Vector3(x, y, 0f);
     }
 
-    private bool IsXButtonPressed(PlayerStatusManager status)
-    {
-        if (status == null || InputManager.Instance == null) return false;
-
-        var inputSet = (status.playerId == 2) ? InputManager.Instance.player2 : InputManager.Instance.player1;
-        if (inputSet.skillX != null && inputSet.skillX.action != null)
-            return inputSet.skillX.action.IsPressed();
-
-        return Input.GetKey(KeyCode.X);
-    }
     protected override IEnumerator ExecuteSkillV(PlayerSkillData.SkillSettings s)
     {
         _activeSkillCoroutines++;

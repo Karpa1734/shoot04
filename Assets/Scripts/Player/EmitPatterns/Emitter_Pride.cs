@@ -107,80 +107,97 @@ public class Emitter_Pride : PlayerDanmakuEmitter
 
         PlaySkillSE(s.sePath);
 
-        int warningFrame = 30;
-        float targetAngle = GetAngleToTarget(transform.position) + s.angleOffset;
+		int warningFrame = 30;
 
-        List<EnemyLaserBeam> currentSetLasers =
-            new List<EnemyLaserBeam>();
+		PlayerStatusManager myStatus =
+			GetComponentInParent<PlayerStatusManager>();
 
-        bool isRegistered = false;
+		bool isSpellActive =
+			myStatus != null && myStatus.isSpellCardActive;
 
-        try
-        {
-            EnemyLaserBeam laser = CreateLaserShot(
-                s.bulletData,
-                transform.position,
-                s.speed,
-                s.count,
-                s.wideAngle,
-                warningFrame,
-                isSetupB: true
-            );
+		// スペル中は3way、通常時は1way
+		float[] angles = isSpellActive
+			? new float[]
+			{
+		-15f,
+		0f,
+		15f
+			}
+			: new float[]
+			{
+		0f
+			};
 
-            if (laser != null)
-            {
-                currentSetLasers.Add(laser);
+		float targetAngle =
+			GetAngleToTarget(transform.position) + s.angleOffset;
 
-                laser.AddData(new EnemyLaserBeam.LaserTransformData
-                {
-                    frame = 0,
-                    dist = 0f,
-                    distAngle = 0f,
-                    laserAngle = targetAngle,
-                    distAngleVel = 0f,
-                    laserAngleVel = 0f,
-                    isSmooth = true
-                });
+		List<EnemyLaserBeam> currentSetLasers =
+			new List<EnemyLaserBeam>();
 
-                laser.AddData(new EnemyLaserBeam.LaserTransformData
-                {
-                    frame = warningFrame,
-                    laserAngleVel = 0f,
-                    isSmooth = true
-                });
+		bool isRegistered = false;
 
-                laser.Fire();
-            }
+		try {
+			foreach (float offset in angles) {
+				EnemyLaserBeam laser = CreateLaserShot(
+					s.bulletData,
+					transform.position,
+					s.speed,
+					s.count,
+					s.wideAngle,
+					warningFrame,
+					isSetupB: true
+				);
 
-            if (currentSetLasers.Count > 0)
-            {
-                _activeIcicleLaserSets.Add(currentSetLasers);
-                isRegistered = true;
+				if (laser == null)
+					continue;
 
-                StartCoroutine(
-                    ManageIcicleSetLifetime(
-                        currentSetLasers,
-                        (warningFrame / 60f) + 1.0f
-                    )
-                );
-            }
-        }
-        finally
-        {
-            // 管理リストに登録できなかったレーザーを後始末する
-            if (!isRegistered)
-            {
-                foreach (EnemyLaserBeam laser in currentSetLasers)
-                {
-                    if (laser != null)
-                        laser.ForceClose();
-                }
-            }
-        }
+				currentSetLasers.Add(laser);
 
-        // レーザーの発射処理自体はここで終了
-        yield break;
-    }
+				laser.AddData(
+					new EnemyLaserBeam.LaserTransformData {
+						frame = 0,
+						dist = 0f,
+						distAngle = 0f,
+						laserAngle = targetAngle + offset,
+						distAngleVel = 0f,
+						laserAngleVel = 0f,
+						isSmooth = true
+					}
+				);
+
+				laser.AddData(
+					new EnemyLaserBeam.LaserTransformData {
+						frame = warningFrame,
+						laserAngleVel = 0f,
+						isSmooth = true
+					}
+				);
+
+				laser.Fire();
+			}
+
+			if (currentSetLasers.Count > 0) {
+				_activeIcicleLaserSets.Add(currentSetLasers);
+				isRegistered = true;
+
+				StartCoroutine(
+					ManageIcicleSetLifetime(
+						currentSetLasers,
+						(warningFrame / 60f) + 1.0f
+					)
+				);
+			}
+		} finally {
+			if (!isRegistered) {
+				foreach (EnemyLaserBeam laser in currentSetLasers) {
+					if (laser != null)
+						laser.ForceClose();
+				}
+			}
+		}
+
+		yield break;
+	}
 
     private IEnumerator ManageIcicleSetLifetime(
         List<EnemyLaserBeam> laserSet,
@@ -274,24 +291,39 @@ public class Emitter_Pride : PlayerDanmakuEmitter
 
             float baseAngle =
                 targetAngle + s.angleOffset + evenWayOffset;
+			PlayerStatusManager myStatus =	GetComponentInParent<PlayerStatusManager>();
 
-            PlaySkillSE(s.sePath);
+			bool isSpellActive =
+				myStatus != null && myStatus.isSpellCardActive;
 
-            // 全方位弾を生成
-            for (int i = 0; i < bulletCount; i++)
-            {
-                float finalAngle = baseAngle + (step * i);
+			PlaySkillSE(s.sePath);
 
-                CreateShot(
-                    s.bulletData,
-                    pos,
-                    currentSpeed,
-                    finalAngle,
-                    delay: s.delay
-                );
-            }
+			// 全方位弾を生成
+			for (int i = 0; i < bulletCount; i++) {
+				float finalAngle = baseAngle + (step * i);
 
-            yield return new WaitForSeconds(s.cooldown);
+				// 通常弾
+				CreateShot(
+					s.bulletData,
+					pos,
+					currentSpeed,
+					finalAngle,
+					delay: s.delay
+				);
+
+				// スペルカード中は速度0.8倍の弾も同時発射
+				if (isSpellActive) {
+					CreateShot(
+						s.bulletData,
+						pos,
+						currentSpeed * 0.8f,
+						finalAngle,
+						delay: s.delay
+					);
+				}
+			}
+
+			yield return new WaitForSeconds(s.cooldown);
         }
         finally
         {
@@ -345,11 +377,13 @@ public class Emitter_Pride : PlayerDanmakuEmitter
                 ? _rootOwner.GetComponent<PlayerMove>()
                 : GetComponentInParent<PlayerMove>();
 
-            if (myMove != null && !_isEXSkillActive)
+			bool isSpellActive =
+				myStatus != null && myStatus.isSpellCardActive;
+
+			if (myMove != null && !_isEXSkillActive)
                 myMove.skillSpeedMultiplier = chargeMoveSpeed;
 
             Vector3 pos = transform.position;
-            int wayCount = 3;
 
             if (pAnim != null)
             {
@@ -362,39 +396,44 @@ public class Emitter_Pride : PlayerDanmakuEmitter
                 }
             }
 
-            // 3wayの罠弾を生成
-            for (int i = 0; i < wayCount; i++)
-            {
-                float initialAngle = 120f * i;
-                float shootSpeed = s.speed > 0f ? s.speed : 4f;
+			// スペルカード中は6way、通常時は3way
+			int totalWayCount = isSpellActive ? 6 : 3;
 
-                BulletData targetBulletData = s.bulletData;
+			for (int i = 0; i < totalWayCount; i++) {
+				// 6way時は60度間隔で配置
+				float initialAngle = (360f / totalWayCount) * i;
 
-                if (s.multiBulletDatas != null &&
-                    s.multiBulletDatas.Length > i &&
-                    s.multiBulletDatas[i] != null)
-                {
-                    targetBulletData = s.multiBulletDatas[i];
-                }
+				float shootSpeed = s.speed > 0f ? s.speed : 4f;
 
-                DanmakuBullet bullet = ExecuteSubShot02_Returnable(
-                    targetBulletData,
-                    pos,
-                    shootSpeed,
-                    initialAngle,
-                    0f,
-                    shootSpeed,
-                    targetTag,
-                    gameObject.layer,
-                    angularVelocity: 0f,
-                    maxRotationLimit: 0f
-                );
+				// 3色の弾データを繰り返し使用
+				int bulletDataIndex = i % 3;
 
-                if (bullet != null)
-                    spawnedBullets.Add(bullet);
-            }
+				BulletData targetBulletData = s.bulletData;
 
-            _chargingTrapBullets = spawnedBullets;
+				if (s.multiBulletDatas != null &&
+					s.multiBulletDatas.Length > bulletDataIndex &&
+					s.multiBulletDatas[bulletDataIndex] != null) {
+					targetBulletData = s.multiBulletDatas[bulletDataIndex];
+				}
+
+				DanmakuBullet bullet = ExecuteSubShot02_Returnable(
+					targetBulletData,
+					pos,
+					shootSpeed,
+					initialAngle,
+					0f,
+					shootSpeed,
+					targetTag,
+					gameObject.layer,
+					angularVelocity: 0f,
+					maxRotationLimit: 0f
+				);
+
+				if (bullet != null)
+					spawnedBullets.Add(bullet);
+			}
+
+			_chargingTrapBullets = spawnedBullets;
 
             UnityEngine.InputSystem.InputAction cAction = null;
 
@@ -630,10 +669,17 @@ public class Emitter_Pride : PlayerDanmakuEmitter
         Dictionary<SpriteRenderer, Color> originalColors =
             new Dictionary<SpriteRenderer, Color>();
 
-        float skillDuration =
-            s.cooldown > 0f ? Mathf.Min(s.cooldown, 2.5f) : 1.0f;
+		float skillDuration =
+			s.cooldown > 0f ? Mathf.Min(s.cooldown, 2.5f) : 1.0f;
 
-        try
+		// スペルカード中は持続時間（無敵時間）を1.5倍
+		PlayerStatusManager myStatus =
+			GetComponentInParent<PlayerStatusManager>();
+
+		if (myStatus != null && myStatus.isSpellCardActive)
+			skillDuration *= 1.5f;
+
+		try
         {
             PlaySkillSE(s.sePath);
             PlaySkillAnimation(s.skillName);
@@ -753,252 +799,292 @@ public class Emitter_Pride : PlayerDanmakuEmitter
         }
     }
 
-    // =========================================================
-    // EXスキル：傲慢の究極術式
-    // =========================================================
+	// =========================================================
+	// EXスキル：傲慢の究極術式
+	// =========================================================
 
-    private IEnumerator ExecutePrideUltimateEX(PlayerSkillData.SkillSettings s)
-    {
-        _activeSkillCoroutines++;
+	private IEnumerator ExecutePrideUltimateEX(PlayerSkillData.SkillSettings s) {
+		_activeSkillCoroutines++;
 
-        PlayerMove myMove = null;
-        PlayerStatusManager myStatus = null;
-        GameObject lineObj = null;
+		PlayerMove myMove = null;
+		PlayerStatusManager myStatus = null;
 
-        try
-        {
-            _isEXSkillActive = true;
+		List<GameObject> previewLineObjects =
+			new List<GameObject>();
 
-            PlaySkillSE(SEPath.LASER2);
-            PlayEXAnimation();
+		try {
+			_isEXSkillActive = true;
 
-            myMove = _rootOwner != null
-                ? _rootOwner.GetComponent<PlayerMove>()
-                : GetComponentInParent<PlayerMove>();
+			PlaySkillSE(SEPath.LASER2);
+			PlayEXAnimation();
 
-            myStatus = GetComponentInParent<PlayerStatusManager>();
+			myMove = _rootOwner != null
+				? _rootOwner.GetComponent<PlayerMove>()
+				: GetComponentInParent<PlayerMove>();
 
-            // 詠唱・発射中は移動を制限
-            if (myMove != null)
-                myMove.skillSpeedMultiplier = 0.1f;
+			myStatus = GetComponentInParent<PlayerStatusManager>();
 
-            // 発動時点の敵方向を固定
-            float fixedAimAngle =
-                GetAngleToTarget(transform.position) + s.angleOffset - 60;
+			// 詠唱・発射中は移動を制限
+			if (myMove != null)
+				myMove.skillSpeedMultiplier = 0.1f;
 
-            // フェーズ1：予告線の生成
-            lineObj = new GameObject("EXLaserPreviewLine");
+			// 発動時点の敵方向を固定
+			float fixedAimAngle =
+				GetAngleToTarget(transform.position) + s.angleOffset - 60f;
 
-            LineRenderer previewLine =
-                lineObj.AddComponent<LineRenderer>();
+			// スペルカード状態を取得
+			bool isSpellActive =
+				myStatus != null && myStatus.isSpellCardActive;
 
-            previewLine.material =
-                new Material(Shader.Find("Sprites/Default"));
+			// =====================================================
+			// フェーズ1：予告線の生成
+			// =====================================================
 
-            previewLine.startColor =
-                new Color(1f, 0.3f, 1f, 0.7f);
+			// スペル中は2way、通常時は1way
+			float[] previewAngles = isSpellActive
+				? new float[]
+				{
+				fixedAimAngle - 15f,
+				fixedAimAngle + 15f
+				}
+				: new float[]
+				{
+				fixedAimAngle
+				};
 
-            previewLine.endColor =
-                new Color(1f, 0.3f, 1f, 0.7f);
+			List<LineRenderer> previewLines =
+				new List<LineRenderer>();
 
-            previewLine.startWidth = 0.04f;
-            previewLine.endWidth = 0.04f;
-            previewLine.positionCount = 2;
+			foreach (float angle in previewAngles) {
+				GameObject lineObj =
+					new GameObject("EXLaserPreviewLine");
 
-            float warningDuration = 0.8f;
-            float warningElapsed = 0f;
+				previewLineObjects.Add(lineObj);
 
-            PlayerAnimation pAnim = GetComponentInChildren<PlayerAnimation>();
-            if (pAnim == null && _rootOwner != null)
-                pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
-            if (pAnim != null)
-            {
-                Animator anim = pAnim.GetComponentInChildren<Animator>();
+				LineRenderer previewLine =
+					lineObj.AddComponent<LineRenderer>();
 
-                if (anim != null)
-                {
-                    anim.ResetTrigger("ULT");
-                    anim.SetTrigger("ULT");
-                }
-            }
+				previewLine.material =
+					new Material(Shader.Find("Sprites/Default"));
 
-            while (warningElapsed < warningDuration)
-            {
-                warningElapsed += Time.deltaTime;
+				previewLine.startColor =
+					new Color(1f, 0.3f, 1f, 0.7f);
 
-                if (previewLine != null)
-                {
-                    previewLine.SetPosition(0, transform.position);
+				previewLine.endColor =
+					new Color(1f, 0.3f, 1f, 0.7f);
 
-                    float rad = fixedAimAngle * Mathf.Deg2Rad;
+				previewLine.startWidth = 0.04f;
+				previewLine.endWidth = 0.04f;
+				previewLine.positionCount = 2;
 
-                    Vector3 endpoint =
-                        transform.position +
-                        new Vector3(
-                            Mathf.Cos(rad),
-                            Mathf.Sin(rad),
-                            0f
-                        ) * 30f;
+				previewLines.Add(previewLine);
+			}
 
-                    previewLine.SetPosition(1, endpoint);
-                }
+			float warningDuration = 0.8f;
+			float warningElapsed = 0f;
 
-                yield return null;
-            }
+			PlayerAnimation pAnim =
+				GetComponentInChildren<PlayerAnimation>();
 
-            // 予告線を破棄
-            if (lineObj != null)
-            {
-                Destroy(lineObj);
-                lineObj = null;
-            }
+			if (pAnim == null && _rootOwner != null)
+				pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
 
-            // フェーズ2：固定方向へレーザー発射
-            PlaySkillSE(SEPath.LASER7);
+			if (pAnim != null) {
+				Animator anim = pAnim.GetComponentInChildren<Animator>();
 
-            bool isSpellActive =
-                myStatus != null && myStatus.isSpellCardActive;
+				if (anim != null) {
+					anim.ResetTrigger("ULT");
+					anim.SetTrigger("ULT");
+				}
+			}
 
-            float[] startAngles = isSpellActive
-                ? new float[]
-                {
-                    fixedAimAngle - 15f,
-                    fixedAimAngle + 15f
-                }
-                : new float[]
-                {
-                    fixedAimAngle
-                };
+			// 予告線を表示
+			while (warningElapsed < warningDuration) {
+				warningElapsed += Time.deltaTime;
 
-            float[] finalAngles = isSpellActive
-                ? new float[]
-                {
-                    fixedAimAngle,
-                    fixedAimAngle
-                }
-                : new float[]
-                {
-                    fixedAimAngle
-                };
+				for (int i = 0; i < previewLines.Count; i++) {
+					if (previewLines[i] == null)
+						continue;
 
-            for (int i = 0; i < startAngles.Length; i++)
-            {
-                GameObject beamObj = null;
+					float rad = previewAngles[i] * Mathf.Deg2Rad;
 
-                if (s.bulletData != null &&
-                    s.bulletData.bulletPrefab != null)
-                {
-                    beamObj = Instantiate(
-                        s.bulletData.bulletPrefab,
-                        transform.position,
-                        Quaternion.identity
-                    );
+					Vector3 endpoint =
+						transform.position +
+						new Vector3(
+							Mathf.Cos(rad),
+							Mathf.Sin(rad),
+							0f
+						) * 30f;
 
-                    PrideUltimateLaser laserScript =
-                        beamObj.GetComponent<PrideUltimateLaser>();
+					previewLines[i].SetPosition(
+						0,
+						transform.position
+					);
 
-                    if (laserScript == null)
-                    {
-                        laserScript =
-                            beamObj.AddComponent<PrideUltimateLaser>();
-                    }
+					previewLines[i].SetPosition(1, endpoint);
+				}
 
-                    float targetWidth =
-                        s.bulletData.bulletScale > 0f
-                            ? s.bulletData.bulletScale * 9.0f
-                            : 2.5f;
+				yield return null;
+			}
 
-                    int laserDmg =
-                        s.bulletData.damage > 0
-                            ? s.bulletData.damage
-                            : 30;
+			// 予告線を破棄
+			foreach (GameObject obj in previewLineObjects) {
+				if (obj != null)
+					Destroy(obj);
+			}
 
-                    if (isSpellActive)
-                    {
-                        laserScript.InitializeWithConvergence(
-                            startAngles[i],
-                            finalAngles[i],
-                            targetWidth,
-                            transform,
-                            targetTag,
-                            laserDmg,
-                            120.0f
-                        );
-                    }
-                    else
-                    {
-                        laserScript.Initialize(
-                            startAngles[i],
-                            targetWidth,
-                            transform,
-                            targetTag,
-                            laserDmg
-                        );
-                    }
-                }
-                else
-                {
-                    beamObj = new GameObject("DefaultEXBeam");
-                    beamObj.transform.position = transform.position;
-                }
+			previewLineObjects.Clear();
+			previewLines.Clear();
 
-                // 所属チームのタグとレイヤーを適用
-                int ownerId = myStatus != null
-                    ? myStatus.playerId
-                    : 1;
+			// =====================================================
+			// フェーズ2：固定方向へレーザー発射
+			// =====================================================
 
-                string assignedTag = ownerId == 1
-                    ? "PlayerBullet"
-                    : "EnemyBullet";
+			PlaySkillSE(SEPath.LASER7);
 
-                int assignedLayer = LayerMask.NameToLayer(
-                    ownerId == 1
-                        ? "Player1Bullet"
-                        : "Player2Bullet"
-                );
+			// スペル中は2way、通常時は1way
+			float[] startAngles = isSpellActive
+				? new float[]
+				{
+				fixedAimAngle - 15f,
+				fixedAimAngle + 15f
+				}
+				: new float[]
+				{
+				fixedAimAngle
+				};
 
-                beamObj.tag = assignedTag;
-                beamObj.layer = assignedLayer;
+			float[] finalAngles = isSpellActive
+				? new float[]
+				{
+				fixedAimAngle,
+				fixedAimAngle
+				}
+				: new float[]
+				{
+				fixedAimAngle
+				};
 
-                SetLayerRecursive(beamObj, assignedLayer);
-            }
+			for (int i = 0; i < startAngles.Length; i++) {
+				GameObject beamObj = null;
 
-            // フェーズ3：レーザー発射中の画面揺れ
-            float laserDuration = 2.5f;
-            float laserElapsed = 0f;
+				if (s.bulletData != null &&
+					s.bulletData.bulletPrefab != null) {
+					beamObj = Instantiate(
+						s.bulletData.bulletPrefab,
+						transform.position,
+						Quaternion.identity
+					);
 
-            while (laserElapsed < laserDuration)
-            {
-                laserElapsed += Time.deltaTime;
+					PrideUltimateLaser laserScript =
+						beamObj.GetComponent<PrideUltimateLaser>();
 
-                if (CameraShake.Instance != null)
-                    CameraShake.Instance.Shake(0.15f, 0.15f);
+					if (laserScript == null) {
+						laserScript =
+							beamObj.AddComponent<PrideUltimateLaser>();
+					}
 
-                yield return null;
-            }
+					float targetWidth =
+						s.bulletData.bulletScale > 0f
+							? s.bulletData.bulletScale * 9.0f
+							: 2.5f;
 
-            // クールダウン待機
-            yield return new WaitForSeconds(s.cooldown);
-        }
-        finally
-        {
-            // プレビュー線を必ず破棄
-            if (lineObj != null)
-                Destroy(lineObj);
+					int laserDmg =
+						s.bulletData.damage > 0
+							? s.bulletData.damage
+							: 30;
 
-            // EX状態を解除
-            _isEXSkillActive = false;
+					if (isSpellActive) {
+						laserScript.InitializeWithConvergence(
+							startAngles[i],
+							finalAngles[i],
+							targetWidth,
+							transform,
+							targetTag,
+							laserDmg,
+							120.0f
+						);
+					} else {
+						laserScript.Initialize(
+							startAngles[i],
+							targetWidth,
+							transform,
+							targetTag,
+							laserDmg
+						);
+					}
+				} else {
+					beamObj = new GameObject("DefaultEXBeam");
+					beamObj.transform.position = transform.position;
+				}
 
-            // 移動速度を復元
-            if (myMove != null)
-                myMove.skillSpeedMultiplier = 1.0f;
+				// 所属チームのタグとレイヤーを適用
+				int ownerId = myStatus != null
+					? myStatus.playerId
+					: 1;
 
-            _activeSkillCoroutines =
-                Mathf.Max(0, _activeSkillCoroutines - 1);
+				string assignedTag = ownerId == 1
+					? "PlayerBullet"
+					: "EnemyBullet";
 
-            // 発動中のスペルカードを解除
-            if (myStatus != null && myStatus.isSpellCardActive)
-                myStatus.DeactivateSpellCard(false);
-        }
-    }
+				int assignedLayer = LayerMask.NameToLayer(
+					ownerId == 1
+						? "Player1Bullet"
+						: "Player2Bullet"
+				);
+
+				beamObj.tag = assignedTag;
+				beamObj.layer = assignedLayer;
+
+				SetLayerRecursive(beamObj, assignedLayer);
+			}
+
+			// =====================================================
+			// フェーズ3：レーザー発射中の画面揺れ
+			// =====================================================
+
+			// スペル中は持続時間を1.3倍
+			float laserDuration =
+				isSpellActive ? 2.5f * 1.3f : 2.5f;
+
+			float laserElapsed = 0f;
+
+			while (laserElapsed < laserDuration) {
+				laserElapsed += Time.deltaTime;
+
+				if (CameraShake.Instance != null)
+					CameraShake.Instance.Shake(0.15f, 0.15f);
+
+				yield return null;
+			}
+
+			// =====================================================
+			// クールダウン待機
+			// =====================================================
+
+			yield return new WaitForSeconds(s.cooldown);
+		} finally {
+			// プレビュー線を必ず破棄
+			foreach (GameObject obj in previewLineObjects) {
+				if (obj != null)
+					Destroy(obj);
+			}
+
+			previewLineObjects.Clear();
+
+			// EX状態を解除
+			_isEXSkillActive = false;
+
+			// 移動速度を復元
+			if (myMove != null)
+				myMove.skillSpeedMultiplier = 1.0f;
+
+			_activeSkillCoroutines =
+				Mathf.Max(0, _activeSkillCoroutines - 1);
+
+			// 発動中のスペルカードを解除
+			if (myStatus != null && myStatus.isSpellCardActive)
+				myStatus.DeactivateSpellCard(false);
+		}
+	}
 }

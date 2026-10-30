@@ -417,7 +417,7 @@ public class Emitter_Lust : PlayerDanmakuEmitter
                     }
                 }
             }
-            yield return new WaitForSeconds(s.cooldown);
+            yield return new WaitForSeconds(0.1f);
         }
         finally
         {

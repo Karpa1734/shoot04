@@ -60,7 +60,7 @@ MonoBehaviour:
     wideAngle: 0
     moveSpeedMultiplier: 0.4
     delay: 10
-    cost: 15
+    cost: 25
     ultimateGain: 8
     aiPriorityWeight: 0
   skillX:

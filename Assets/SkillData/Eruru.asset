@@ -61,11 +61,11 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.3
     delay: 1
     cost: 2
-    ultimateGain: 3
+    ultimateGain: 1
     aiPriorityWeight: 0
   skillX:
     skillName: "\u865A\u98FE\u306E\u8CA1\u8CA8"
-    skillIcon: {fileID: 21300000, guid: 9f4db34d57a3e1c4589fc0744ce2a074, type: 3}
+    skillIcon: {fileID: 21300000, guid: e04a7bad485bfc44793a0609bebf60df, type: 3}
     skillDescription: 
     patternType: 17
     bulletData: {fileID: 11400000, guid: a5dd41059696a834e884d9bd732fb9dc, type: 2}
@@ -82,7 +82,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.5
     delay: 5
     cost: 10
-    ultimateGain: 8
+    ultimateGain: 3
     aiPriorityWeight: 0
   skillC:
     skillName: "\u30A2\u30EB\u30B1\u30DF\u30FC\u30D5\u30E9\u30C3\u30B7\u30E5"
@@ -105,7 +105,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.3
     delay: 5
     cost: 40
-    ultimateGain: 10
+    ultimateGain: 5
     aiPriorityWeight: 0
   skillV:
     skillName: "\u30DE\u30B0\u30CD\u30C3\u30C8\u30B9\u30EC\u30A4\u30D6"

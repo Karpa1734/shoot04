@@ -166,8 +166,8 @@ public class DanmakuBullet : MonoBehaviour
         this._selfDestructTimer = -1f;
         this.isGrazeDone = false;
         this.instanceGenerationId++;
-
-        this._isContinuousDamageBullet = (data != null && data.isContinuousDamageBullet);
+		this.isIndestructible = false;
+		this._isContinuousDamageBullet = (data != null && data.isContinuousDamageBullet);
         // BulletData の設定から、見た目の回転速度を初期化する
         _visualSpinAngle = 0f;
         _visualSpinSpeed = (data != null && data.rotateContinuously)
@@ -279,7 +279,9 @@ public class DanmakuBullet : MonoBehaviour
 
     public void InitializeKnifeCounter(GameObject shooter, string target, float shootSpeed, float delayDuration, BulletData data)
     {
-        this._bulletAgeFrames = 0;
+		this.isIndestructible = false;
+		this._ignoreOutOfBounds = false;
+		this._bulletAgeFrames = 0;
         this._isDecelerating = false;
         this._decelerationProgress = 0f;
         this.isMovementSuspended = false;
@@ -340,10 +342,11 @@ public class DanmakuBullet : MonoBehaviour
             circleCol.offset = data.colliderOffset;
         }
 
-        _knifeCurrentAngle = Random.Range(0f, 360f);
-        transform.rotation = Quaternion.Euler(0, 0, _knifeCurrentAngle - 90f);
+		_knifeCurrentAngle = Random.Range(0f, 360f);
+		angle = _knifeCurrentAngle;
+		transform.rotation = Quaternion.Euler(0, 0, angle - 90f);
 
-        if (sr != null) sr.enabled = true;
+		if (sr != null) sr.enabled = true;
         SetColliderActive(false);
 
         CreateAuraEffect();

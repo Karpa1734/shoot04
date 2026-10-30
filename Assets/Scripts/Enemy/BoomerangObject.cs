@@ -91,7 +91,7 @@ public class BoomerangObject : MonoBehaviour
     {
         yield return StartCoroutine(ScaleRoutine(0, 1)); //
 
-        int fireFrameInterval = _isSpellCardEnhanced ? 2 : 5; //
+        int fireFrameInterval = _isSpellCardEnhanced ? 8 : 15; //
         Vector3 startPos = transform.position; //
         float distanceToTarget = Vector3.Distance(startPos, _fixedTargetPos); //
 

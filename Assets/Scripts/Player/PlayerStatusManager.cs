@@ -6,7 +6,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-
+using System.Collections.Generic;
 public class PlayerStatusManager : MonoBehaviour
 {
     [Header("Player Settings")]
@@ -178,7 +178,15 @@ public class PlayerStatusManager : MonoBehaviour
     private StatusRank _cachedPreBuffAttackRank;
     private StatusRank _cachedPreBuffMmpRegenRank;
     private bool _hasSlothBuffApplied = false;
-    private struct CharacterRankBackup
+	// Slothの魔方陣：現在接触中のフィールドを管理
+	private readonly HashSet<SlothBuffField> _slothContactFields
+		= new HashSet<SlothBuffField>();
+
+
+	private float _slothRegenRate = 0.02f;
+
+	private bool IsSlothRegenActive => _slothContactFields.Count > 0;
+	private struct CharacterRankBackup
     {
         public StatusRank hp;
         public StatusRank mp;
@@ -221,7 +229,27 @@ public class PlayerStatusManager : MonoBehaviour
             Debug.Log("<color=yellow>💤【怠惰ULTバフ】領域外へ退出。ランクが通常状態に戻りました。</color>");
         }
     }
-    void Awake()
+	/// <summary>
+	/// Slothの魔方陣との接触状態を登録・解除する。
+	/// 複数の魔方陣に接触している場合も、最後の1つから離れるまでバフを維持する。
+	/// </summary>
+	public void SetSlothBuffFieldContact(
+		SlothBuffField field,
+		bool isContacting) {
+		if (field == null) return;
+
+		if (isContacting) {
+			_slothContactFields.Add(field);
+		} else {
+			_slothContactFields.Remove(field);
+		}
+
+		bool shouldBeActive = _slothContactFields.Count > 0;
+
+		SetSlothUltBuffActive(shouldBeActive);
+	}
+
+	void Awake()
     {
         _playerMove = GetComponent<PlayerMove>();
 
@@ -399,7 +427,7 @@ public class PlayerStatusManager : MonoBehaviour
                 BGMManager.Instance.Play(BGMPath.GREED, 0.7f, 1.0f);
                 break;
             case 3:
-                BGMManager.Instance.Play(BGMPath.LUST, 0.7f, 1.0f);
+                BGMManager.Instance.Play(BGMPath.LUST, 1.2f, 1.0f);
                 break;
             case 4:
                 BGMManager.Instance.Play(BGMPath.BATTLE01, 0.7f, 1.0f);
@@ -411,7 +439,7 @@ public class PlayerStatusManager : MonoBehaviour
                 BGMManager.Instance.Play(BGMPath.ENVY, 0.7f, 1.0f);
                 break;
             case 7:
-                BGMManager.Instance.Play(BGMPath.GLUTTONY, 0.7f, 1.0f);
+                BGMManager.Instance.Play(BGMPath.GLUTTONY, 0.5f, 1.0f);
                 break;
         }
         // 看板テキストやUIカラー、COM名への流し込みを実行
@@ -877,10 +905,25 @@ public class PlayerStatusManager : MonoBehaviour
             _wasVJTReadyLastFrame = false;
         }
 
+		// =====================================================
+		// 💤 Sloth：魔方陣接触中のHPリジェネ
+		// =====================================================
+		if (IsSlothRegenActive) {
+			if (!isSpellCardActive &&
+				currentHP > 0f &&
+				currentHP < maxHP) {
+				float regenAmount =
+					maxHP * _slothRegenRate * Time.deltaTime;
+
+				currentHP = Mathf.Min(
+					currentHP + regenAmount,
+					maxHP
+				);
+			}
+		}
 
 
-
-        UpdateUI(); // 👈 元々あったこの行の直前に割り込ませる形になります
+		UpdateUI(); // 👈 元々あったこの行の直前に割り込ませる形になります
     }
 
     public void ActivateSpellCard()

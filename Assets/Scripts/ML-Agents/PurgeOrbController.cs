@@ -136,31 +136,26 @@ public class PurgeOrbController : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private void ClearEnemyBulletsInRadius()
-    {
-        if (_owner == null)
-            return;
+	private void ClearEnemyBulletsInRadius() {
+		if (_owner == null)
+			return;
 
-        Collider2D[] hits = Physics2D.OverlapCircleAll(
-            transform.position,
-            _effectiveRadius * _currentExpandRatio
-        );
+		Collider2D[] hits = Physics2D.OverlapCircleAll(
+			transform.position,
+			_effectiveRadius * _currentExpandRatio
+		);
 
-        foreach (var c in hits)
-        {
-            if (c == null || !c.CompareTag("EnemyBullet"))
-                continue;
+		foreach (var c in hits) {
+			if (!IsOpponentBullet(c))
+				continue;
 
-            DanmakuBullet bullet = c.GetComponent<DanmakuBullet>();
+			DanmakuBullet bullet = c.GetComponent<DanmakuBullet>();
 
-            if (bullet != null)
-                bullet.Deactivate(true, force: true);
-            else
-                Destroy(c.gameObject);
-        }
-    }
-
-    private void OnTriggerEnter2D(Collider2D collision)
+			if (bullet != null)
+				bullet.Deactivate(true, force: true);
+		}
+	}
+	private void OnTriggerEnter2D(Collider2D collision)
     {
         HandleCollision(collision);
     }
@@ -175,19 +170,15 @@ public class PurgeOrbController : MonoBehaviour
         if (_owner == null || collision == null)
             return;
 
-        if (collision.CompareTag("EnemyBullet"))
-        {
-            DanmakuBullet bullet = collision.GetComponent<DanmakuBullet>();
+		if (IsOpponentBullet(collision)) {
+			DanmakuBullet bullet = collision.GetComponent<DanmakuBullet>();
 
-            if (bullet != null)
-                bullet.Deactivate(true, force: true);
-            else
-                Destroy(collision.gameObject);
+			if (bullet != null)
+				bullet.Deactivate(true, force: true);
 
-            return;
-        }
-
-        if (collision.CompareTag("Player") &&
+			return;
+		}
+		if (collision.CompareTag("Player") &&
             collision.transform != _owner &&
             collision.gameObject != _owner.gameObject &&
             Time.time >= _nextHitTime)
@@ -201,4 +192,31 @@ public class PurgeOrbController : MonoBehaviour
             );
         }
     }
+	private bool IsOpponentBullet(Collider2D c) {
+		if (c == null)
+			return false;
+
+		DanmakuBullet bullet = c.GetComponent<DanmakuBullet>();
+
+		if (bullet == null || !bullet.IsBulletActive)
+			return false;
+
+		// 自分自身が発射した弾は対象外
+		if (bullet.owner == _owner.gameObject)
+			return false;
+
+		// 相手プレイヤーが発射した弾のみ対象
+		PlayerStatusManager ownerStatus =
+			_owner.GetComponent<PlayerStatusManager>();
+
+		PlayerStatusManager bulletOwnerStatus =
+			bullet.owner != null
+				? bullet.owner.GetComponent<PlayerStatusManager>()
+				: null;
+
+		if (ownerStatus == null || bulletOwnerStatus == null)
+			return false;
+
+		return ownerStatus.playerId != bulletOwnerStatus.playerId;
+	}
 }
