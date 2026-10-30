@@ -174,10 +174,13 @@ public class PlayerAnimation : MonoBehaviour
         animator.ResetTrigger("SkillX");
         animator.ResetTrigger("SkillX2");
         animator.ResetTrigger("SkillC");
+        animator.ResetTrigger("SkillC2");
         animator.ResetTrigger("SkillV");
         animator.ResetTrigger("SkillV2");
         animator.ResetTrigger("SkillEX");
         animator.ResetTrigger("SkillEX2");
+        animator.ResetTrigger("SkillULT");
+        animator.ResetTrigger("SkillULT2");
 
         // どのスキルボタンが押されたかを判定して、対応するAnimatorのトリガーを引く
         if (skillName == data.skillZ.skillName)

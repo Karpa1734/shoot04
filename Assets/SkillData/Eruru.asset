@@ -20,17 +20,17 @@ MonoBehaviour:
   rankSpellZone: 3
   characterName: Eruru
   imageColor: {r: 0, g: 1, b: 0, a: 1}
-  characterSprite: {fileID: 0}
+  characterSprite: {fileID: 21300000, guid: 12dd1a5a50c2467449b96becd565ca3a, type: 3}
   spellCardName: "\u300C\u6DF1\u6DF5\u2606\u30AA\u30F3\u30FB\u30B9\u30C6\u30FC\u30B8\u300D"
-  customPassiveName: "\u71C3\u3048\u4E0A\u304C\u308B\u6012\u308A"
+  customPassiveName: "\u7FA8\u671B\u3059\u308B\u7DD1\u306E\u773C "
   customPassiveDescription: "\u88AB\u5F3E\u6642\u306B\u653B\u6483\u529B\u304C\u4E0A\u6607\u3059\u308B"
-  customSpellCardDisplayName: "\u30D5\u30E9\u30E1\u30EB\u306E\u8CE2\u8005\u77F3"
+  customSpellCardDisplayName: "\u6DF1\u6DF5\u2606\u30AA\u30F3\u30FB\u30B9\u30C6\u30FC\u30B8"
   customSpellCardDescription: "\u9818\u57DF\u5C55\u958B\u4E2D\u306E\u7279\u6B8A\u52B9\u679C\u8AAC\u660E"
-  spellCircleSprite: {fileID: 21300000, guid: ac6ca36c2293f6a448d41b3e2d30a114, type: 3}
-  characterAnimatorController: {fileID: 0}
+  spellCircleSprite: {fileID: 21300000, guid: a6c1c0018126a214a8cc8a305761dfd3, type: 3}
+  characterAnimatorController: {fileID: 9100000, guid: 426d7408c78d47842a2f99eb51aa9219, type: 2}
   characterOverheatDuration: 20
-  characterSpellBGBase: {fileID: 21300000, guid: 707709e9c67f49d4c8bf70624b5f0c08, type: 3}
-  characterSpellBGAdditive: {fileID: 21300000, guid: 970de9a025f853f4bb8620ff3b5cb50c, type: 3}
+  characterSpellBGBase: {fileID: 21300000, guid: f3414926f25703448a6a8f46755bf605, type: 3}
+  characterSpellBGAdditive: {fileID: 21300000, guid: 905a471365af58544b5d333197b45f1d, type: 3}
   isBaseScrollActive: 0
   isAdditiveRotateActive: 0
   isAdditiveScrollActive: 1
@@ -51,7 +51,7 @@ MonoBehaviour:
     multiBulletDatas: []
     trailBulletData: {fileID: 0}
     cooldown: 1.5
-    isChargeSkill: 0
+    isChargeSkill: 1
     isConcurrentAllowed: 0
     sePath: 
     count: 5
@@ -61,7 +61,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.3
     delay: 1
     cost: 2
-    ultimateGain: 8
+    ultimateGain: 3
     aiPriorityWeight: 0
   skillX:
     skillName: "\u865A\u98FE\u306E\u8CA1\u8CA8"
@@ -79,7 +79,7 @@ MonoBehaviour:
     speed: 4
     angleOffset: 23
     wideAngle: 360
-    moveSpeedMultiplier: 0
+    moveSpeedMultiplier: 0.5
     delay: 5
     cost: 10
     ultimateGain: 8

@@ -138,6 +138,7 @@ public class PlayerDanmakuEmitter : MonoBehaviour
         return true;
     }
 
+    // --- PlayerDanmakuEmitter.cs ---
     public void Fire(PlayerSkillData.SkillSettings s)
     {
         if (!enabled)
@@ -154,75 +155,60 @@ public class PlayerDanmakuEmitter : MonoBehaviour
             return;
         }
 
-        // 🛡️ 1. 基本的なバリデーション（CanShoot や被弾ステートなど）をここで先にすべてチェック！
+        // 共通チェック
         PlayerHitHandler myHH = GetComponentInChildren<PlayerHitHandler>();
         if (!PlayerMove.CanShoot) return;
         if (myHH != null && myHH.currentState != PlayerHitHandler.PlayerState.Normal) return;
         if (s.bulletData == null || s.bulletData.bulletPrefab == null) return;
         if (_isEXSkillActive && s.patternType != SkillPatternType.Line) return;
 
-        // 🛡️ 2. 個別の同時使用・排他制限のチェック
         if (!CanFire(s)) return;
 
         var myStatusMgr = GetComponentInParent<PlayerStatusManager>();
-        PlayerMove myMove = _rootOwner.GetComponent<PlayerMove>();
+        PlayerMove myMove = _rootOwner != null ? _rootOwner.GetComponent<PlayerMove>() : null;
 
-        // 🌟【安全なコスト清算】：すべてのハードルを完全にクリアし、今からスキルが発動することが確定したこの瞬間にのみコストを引く！
-        if (myMove != null)
+        if (myMove == null)
+            return;
+
+        if (myMove.currentEnergy < s.cost)
+            return;
+        // チャージスキルは、溜め始めではコストを消費しない。
+        // コストは入力側でチャージ終了時に消費する。
+        if (!s.isChargeSkill)
         {
-            if (!s.isChargeSkill)
-            {
-                if (myMove.currentEnergy < s.cost) return; // 念のための所持量チェック
-                myMove.currentEnergy -= s.cost;
-            }
+            StartCoroutine(ConsumeCostAfterDelay(myMove, s));
         }
 
-        // 🌟【修正】：自身が現在領域展開中（isSpellCardActive）でない場合のみ、スキル使用時のULTゲージ増加を有効にする
-        bool isMyVjtActive = (myStatusMgr != null && myStatusMgr.isSpellCardActive);
-
-        if (myMove != null && myStatusMgr != null && !isMyVjtActive && s.skillName != myStatusMgr.characterData.skillZ.skillName)
-        {
-            float finalGain = s.ultimateGain;
-            PlayerStatusManager myStatus = GetComponentInParent<PlayerStatusManager>();
-            if (myStatus != null && myStatus.isOverheated)
-            {
-                finalGain *= 0.5f;
-            }
-            myMove.AddUltimateEnergy(finalGain);
-        }
-
-        // 🎯【速度干渉ガード】：魔方陣EXの発動中は通常スキルの移動デバフを完全カット
-        if (!_isEXSkillActive && s.moveSpeedMultiplier < 1.0f)
-        {
-            StartCoroutine(TemporarySlow(s.moveSpeedMultiplier, 0.2f));
-        }
-
-        float targetAngle = GetAngleToTarget();
-        float baseAngle = targetAngle + s.angleOffset;
-        Vector3 pos = transform.position;
-
-        // 📊【上流インフラ】：領域展開中の弾速ブースト共通処理
-        PlayerStatusManager emitterStatus = GetComponentInParent<PlayerStatusManager>();
-        if (emitterStatus != null && emitterStatus.isSpellCardActive)
-        {
-            PlayerSkillData.SkillSettings enhancedSettings = s;
-            enhancedSettings.speed = s.speed * 1.3f;
-            s = enhancedSettings;
-        }
-
-        // =========================================================================
-        // 🔮【大罪仕分けパージ】：技名によるポリモーフィック自動中継インフラ
-        // =========================================================================
-
+        // ここではスキル本体だけ起動する
         if (myStatusMgr != null && myStatusMgr.characterData != null)
         {
             var data = myStatusMgr.characterData;
 
-            if (s.skillName == data.skillZ.skillName) { this.StartCoroutine(this.ExecuteSkillZ(s)); return; }
-            if (s.skillName == data.skillX.skillName) { this.StartCoroutine(this.ExecuteSkillX(s)); return; }
-            if (s.skillName == data.skillC.skillName) { this.StartCoroutine(this.ExecuteSkillC(s)); return; }
-            if (s.skillName == data.skillV.skillName) { this.StartCoroutine(this.ExecuteSkillV(s)); return; }
+            if (s.skillName == data.skillZ.skillName) { StartCoroutine(ExecuteSkillZ(s)); return; }
+            if (s.skillName == data.skillX.skillName) { StartCoroutine(ExecuteSkillX(s)); return; }
+            if (s.skillName == data.skillC.skillName) { StartCoroutine(ExecuteSkillC(s)); return; }
+            if (s.skillName == data.skillV.skillName) { StartCoroutine(ExecuteSkillV(s)); return; }
         }
+    }
+
+    // 共通の遅延コスト消費
+    private IEnumerator ConsumeCostAfterDelay(PlayerMove myMove, PlayerSkillData.SkillSettings s)
+    {
+        // Wrath系の「一瞬遅れてコストを引く」感覚に寄せる
+        float delay = 0.12f;
+        float elapsed = 0f;
+
+        while (elapsed < delay)
+        {
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (myMove == null)
+            yield break;
+
+        myMove.currentEnergy -= s.cost;
+        myMove.AddUltimateEnergy(s.ultimateGain * 0.2f);
     }
 
     /// <summary>
@@ -542,6 +528,12 @@ public class PlayerDanmakuEmitter : MonoBehaviour
         PlayerStatusManager myStatus = GetComponentInParent<PlayerStatusManager>();
         if (myStatus == null && _rootOwner != null) myStatus = _rootOwner.GetComponent<PlayerStatusManager>();
         int ownerId = (myStatus != null) ? myStatus.playerId : 1;
+            // ★ ここ追加
+    float finalAngularVelocity = angularVelocity;
+    if (Mathf.Abs(finalAngularVelocity) < 0.01f && data.rotateContinuously)
+    {
+        finalAngularVelocity = data.angularVelocity;
+    }
 
         if (myStatus != null && myStatus.characterData != null)
         {

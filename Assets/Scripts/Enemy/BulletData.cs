@@ -1,5 +1,4 @@
-﻿// --- BulletData.cs 白単色オーラインフラ版 ---
-using UnityEngine;
+﻿using UnityEngine;
 
 public enum BulletSize { Large, Medium, Small }
 
@@ -18,9 +17,14 @@ public class BulletData : ScriptableObject
     public float bulletScale = 1.0f;
     public float radius = 0.05f;
     public Vector2 colliderOffset = Vector2.zero;
-    // =========================================================================
-    // 🌟【新規追加】：弾の回転設定
-    // =========================================================================
+
+    [Header("🌟 弾の回転設定")]
+    [Tooltip("true にすると、BulletData の angularVelocity を使って常に回転し続ける")]
+    public bool rotateContinuously = false;
+
+    [Tooltip("0 でなければ、その値の角速度で回転する。単位は 度/秒")]
+    public float angularVelocity = 0f;
+
     [Header("🌟 弾の回転設定")]
     [Tooltip("有効にすると、弾の進行方向（角度）に合わせてスプライトの向きが回転します。丸弾などの場合はオフにしてください")]
     public bool rotateSpriteWithAngle = true;
@@ -28,9 +32,6 @@ public class BulletData : ScriptableObject
     [Header("ダメージ設定")]
     public int damage = 10;
 
-    // =========================================================================
-    // 🌟【新規追加】：射程距離・減速停止・透明化設定
-    // =========================================================================
     [Header("🌟 射程・減速停止設定")]
     [Tooltip("有効にする場合、発射後一定フレームで減速して停止します")]
     public bool useRangeDeceleration = false;
@@ -38,9 +39,7 @@ public class BulletData : ScriptableObject
     public int decelerationStartFrame = 30;
     [Tooltip("減速を開始してから完全に停止するまでのフレーム数（例: 20フレーム）")]
     public int decelerationDurationFrames = 20;
-    // =========================================================================
-    // 🌟【新規追加】：接触継続ダメージ（削りダメージ）設定
-    // =========================================================================
+
     [Header("🌟 接触継続ダメージ設定")]
     [Tooltip("有効にすると、命中時に被弾扱いにならず無敵時間を無視して継続的に体力を削ります")]
     public bool isContinuousDamageBullet = false;

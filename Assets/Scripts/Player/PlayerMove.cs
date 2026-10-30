@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using KanKikuchi.AudioManager;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerMove : MonoBehaviour
@@ -69,7 +70,7 @@ public class PlayerMove : MonoBehaviour
     {
         externalPullVelocity += pullForce;
     }
-
+    
     // UIや外部マネージャーが参照する、現在の実質的な「アルカナストック数（0〜3）」
     public int ArcanaStockCount => Mathf.FloorToInt(ultimateEnergy / 100f);
 

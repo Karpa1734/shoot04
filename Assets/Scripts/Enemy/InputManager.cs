@@ -58,18 +58,23 @@ public class InputManager : MonoBehaviour
 
         if (allGamepads.Count >= 2)
         {
-            Debug.Log($"<color=cyan>🎮【InputSystem】コントローラー2台検知。1P = Pad[0] ({allGamepads[0].name}), 2P = Pad[1] ({allGamepads[1].name}) に完全排他分離します。</color>");
+            Debug.Log("🎮 コントローラー2台検知");
 
-            // 🌟【核心】：1Pには「0番目のパッド」だけを強制。キーボードや他のパッドの混線を物理シャットアウト！
             if (p1Map != null)
             {
-                p1Map.devices = new InputDevice[] { allGamepads[0] };
+                p1Map.devices = new InputDevice[]
+                {
+            allGamepads[0],
+            Keyboard.current
+                };
             }
 
-            // 🌟【核心】：2Pには「1番目のパッド」だけを強制。1P側のパッドの信号を完全に遮断！
             if (p2Map != null)
             {
-                p2Map.devices = new InputDevice[] { allGamepads[1] };
+                p2Map.devices = new InputDevice[]
+                {
+            allGamepads[1]
+                };
             }
         }
         else if (allGamepads.Count == 1)

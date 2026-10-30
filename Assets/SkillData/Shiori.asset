@@ -20,16 +20,16 @@ MonoBehaviour:
   rankSpellZone: 4
   characterName: Shiori
   imageColor: {r: 0, g: 1, b: 1, a: 1}
-  characterSprite: {fileID: 0}
-  spellCardName: "\u300C\u2606\u2606\u2606\u2606\u300D"
-  customPassiveName: "\u71C3\u3048\u4E0A\u304C\u308B\u6012\u308A"
+  characterSprite: {fileID: 21300000, guid: 3e5c8673c70f645478142ea1d6732a45, type: 3}
+  spellCardName: "\u300C\u9759\u8B10\u306A\u308B\u5927\u56F3\u66F8\u9928\u300D "
+  customPassiveName: "\u52D5\u304B\u3056\u308B\u66F8\u5EAB\u306E\u4E3B "
   customPassiveDescription: "\u88AB\u5F3E\u6642\u306B\u653B\u6483\u529B\u304C\u4E0A\u6607\u3059\u308B"
-  customSpellCardDisplayName: "\u30D5\u30E9\u30E1\u30EB\u306E\u8CE2\u8005\u77F3"
+  customSpellCardDisplayName: "\u9759\u8B10\u306A\u308B\u5927\u56F3\u66F8\u9928\u300D"
   customSpellCardDescription: "\u9818\u57DF\u5C55\u958B\u4E2D\u306E\u7279\u6B8A\u52B9\u679C\u8AAC\u660E"
   spellCircleSprite: {fileID: 21300000, guid: ac6ca36c2293f6a448d41b3e2d30a114, type: 3}
-  characterAnimatorController: {fileID: 0}
+  characterAnimatorController: {fileID: 9100000, guid: e1d75dffaa9068b4aa9d60f49856c40e, type: 2}
   characterOverheatDuration: 20
-  characterSpellBGBase: {fileID: 21300000, guid: 707709e9c67f49d4c8bf70624b5f0c08, type: 3}
+  characterSpellBGBase: {fileID: 21300000, guid: 87e85f94e5106c947acec68c3e19b597, type: 3}
   characterSpellBGAdditive: {fileID: 21300000, guid: 970de9a025f853f4bb8620ff3b5cb50c, type: 3}
   isBaseScrollActive: 0
   isAdditiveRotateActive: 0
@@ -61,7 +61,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.4
     delay: 1
     cost: 50
-    ultimateGain: 8
+    ultimateGain: 20
     aiPriorityWeight: 10
   skillX:
     skillName: "\u865A\u98FE\u306E\u8CA1\u8CA8"
@@ -82,7 +82,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.3
     delay: 20
     cost: 25
-    ultimateGain: 8
+    ultimateGain: 40
     aiPriorityWeight: 8
   skillC:
     skillName: "\u30A2\u30EB\u30B1\u30DF\u30FC\u30D5\u30E9\u30C3\u30B7\u30E5"
@@ -103,7 +103,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.3
     delay: 1
     cost: 20
-    ultimateGain: 5
+    ultimateGain: 40
     aiPriorityWeight: 20
   skillV:
     skillName: "\u30DE\u30B0\u30CD\u30C3\u30C8\u30B9\u30EC\u30A4\u30D6"
@@ -124,7 +124,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0
     delay: 0
     cost: 30
-    ultimateGain: 15
+    ultimateGain: 40
     aiPriorityWeight: 25
   skillEX:
     skillName: "\u30D5\u30EB\u30FC\u30EB\u30FB\u30C9\u30FB\u30E2\u30CD"

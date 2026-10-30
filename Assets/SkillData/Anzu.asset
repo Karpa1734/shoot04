@@ -20,17 +20,17 @@ MonoBehaviour:
   rankSpellZone: 1
   characterName: Anzu
   imageColor: {r: 1, g: 0.5019608, b: 0, a: 1}
-  characterSprite: {fileID: 0}
-  spellCardName: "\u300C\u2606\u2606\u2606\u2606\u300D"
-  customPassiveName: "\u71C3\u3048\u4E0A\u304C\u308B\u6012\u308A"
+  characterSprite: {fileID: 21300000, guid: bf899ba4e290a9840a562469d0f87e28, type: 3}
+  spellCardName: "\u300C\u30A4\u30D9\u30F3\u30C8\u30FB\u30DB\u30E9\u30A4\u30BA\u30F3\u300D"
+  customPassiveName: "\u795E\u79D8\u98FD\u98DF "
   customPassiveDescription: "\u88AB\u5F3E\u6642\u306B\u653B\u6483\u529B\u304C\u4E0A\u6607\u3059\u308B"
-  customSpellCardDisplayName: "\u30D5\u30E9\u30E1\u30EB\u306E\u8CE2\u8005\u77F3"
+  customSpellCardDisplayName: "\u30A4\u30D9\u30F3\u30C8\u30FB\u30DB\u30E9\u30A4\u30BA\u30F3"
   customSpellCardDescription: "\u9818\u57DF\u5C55\u958B\u4E2D\u306E\u7279\u6B8A\u52B9\u679C\u8AAC\u660E"
-  spellCircleSprite: {fileID: 21300000, guid: ac6ca36c2293f6a448d41b3e2d30a114, type: 3}
-  characterAnimatorController: {fileID: 0}
+  spellCircleSprite: {fileID: 21300000, guid: ea4c599674d7db84bb7c91c2d9cac8fd, type: 3}
+  characterAnimatorController: {fileID: 9100000, guid: e53d857371634e345be7013ebe058fd3, type: 2}
   characterOverheatDuration: 20
-  characterSpellBGBase: {fileID: 21300000, guid: 707709e9c67f49d4c8bf70624b5f0c08, type: 3}
-  characterSpellBGAdditive: {fileID: 21300000, guid: 970de9a025f853f4bb8620ff3b5cb50c, type: 3}
+  characterSpellBGBase: {fileID: 21300000, guid: 6622a03d1e48f7e4491ab48fae0ac7df, type: 3}
+  characterSpellBGAdditive: {fileID: 21300000, guid: e23c4ffb863399f4dbf049abf247985e, type: 3}
   isBaseScrollActive: 0
   isAdditiveRotateActive: 0
   isAdditiveScrollActive: 1
@@ -44,14 +44,14 @@ MonoBehaviour:
   vjtEffectType: 5
   skillZ:
     skillName: "\u932C\u91D1\u5263\u30B4\u30FC\u30EB\u30C9\u30A2\u30BE\u30C3\u30C8"
-    skillIcon: {fileID: 21300000, guid: 2e4c353f323c3f34b9ebbd5eeed3e752, type: 3}
+    skillIcon: {fileID: 21300000, guid: 2db4def8c3bf61b419c6731eb06a4c16, type: 3}
     skillDescription: 
     patternType: 0
     bulletData: {fileID: 11400000, guid: 3ee222f87ac7e7048bfba765146287b6, type: 2}
     multiBulletDatas: []
     trailBulletData: {fileID: 0}
     cooldown: 3
-    isChargeSkill: 1
+    isChargeSkill: 0
     isConcurrentAllowed: 0
     sePath: 
     count: 20
@@ -60,68 +60,71 @@ MonoBehaviour:
     wideAngle: 0
     moveSpeedMultiplier: 0.4
     delay: 10
-    cost: 25
+    cost: 15
     ultimateGain: 8
     aiPriorityWeight: 0
   skillX:
     skillName: "\u865A\u98FE\u306E\u8CA1\u8CA8"
-    skillIcon: {fileID: 21300000, guid: 740ee69dee449674d92d64c732a964ab, type: 3}
+    skillIcon: {fileID: 21300000, guid: 16c57012d807ac54b8459c73befe96c8, type: 3}
     skillDescription: 
     patternType: 17
-    bulletData: {fileID: 11400000, guid: 0d154dab70248474ca11ce64db0e21ee, type: 2}
-    multiBulletDatas: []
+    bulletData: {fileID: 11400000, guid: c95ae3ef3c721d0428d7efba68a17c57, type: 2}
+    multiBulletDatas:
+    - {fileID: 11400000, guid: fb28493a2ea73f444bf84650338fd757, type: 2}
     trailBulletData: {fileID: 0}
     cooldown: 1.5
-    isChargeSkill: 0
+    isChargeSkill: 1
     isConcurrentAllowed: 0
     sePath: 
     count: 3
     speed: 4
     angleOffset: 23
     wideAngle: 360
-    moveSpeedMultiplier: 0
+    moveSpeedMultiplier: 0.5
     delay: 1
     cost: 3
     ultimateGain: 8
     aiPriorityWeight: 0
   skillC:
     skillName: "\u30A2\u30EB\u30B1\u30DF\u30FC\u30D5\u30E9\u30C3\u30B7\u30E5"
-    skillIcon: {fileID: 21300000, guid: b351b8db71d0f994e9b172445ec0ee9a, type: 3}
+    skillIcon: {fileID: 21300000, guid: ae4bee4eece815e4eb8d938b30f4cd7f, type: 3}
     skillDescription: 
     patternType: 18
-    bulletData: {fileID: 11400000, guid: 33b2b8650a1b5f84d8880d2294fe894c, type: 2}
-    multiBulletDatas: []
-    trailBulletData: {fileID: 11400000, guid: 50b30e67f1a21ac49b3ddf62fce0f8af, type: 2}
-    cooldown: 6
+    bulletData: {fileID: 11400000, guid: 629ab967a0773cf429a3ba36c297e50a, type: 2}
+    multiBulletDatas:
+    - {fileID: 11400000, guid: 8e6ebedf7de6b1d4baa0a240d96c3049, type: 2}
+    - {fileID: 11400000, guid: 27cdb174f593e8c4e8debff0d404b5a8, type: 2}
+    trailBulletData: {fileID: 0}
+    cooldown: 0.3
     isChargeSkill: 0
     isConcurrentAllowed: 0
     sePath: 
     count: 1
-    speed: 3
+    speed: 8
     angleOffset: 0
     wideAngle: 0.3
     moveSpeedMultiplier: 0.3
     delay: 5
-    cost: 40
+    cost: 12
     ultimateGain: 10
     aiPriorityWeight: 0
   skillV:
     skillName: "\u30DE\u30B0\u30CD\u30C3\u30C8\u30B9\u30EC\u30A4\u30D6"
-    skillIcon: {fileID: 21300000, guid: 467c361a2ad62174fa23d22b481dd4d8, type: 3}
+    skillIcon: {fileID: 21300000, guid: 7965c31a5020e9f4a9a6d8f6ccb181f3, type: 3}
     skillDescription: 
     patternType: 13
-    bulletData: {fileID: 11400000, guid: 780d394183a2cc6489071754715cf0d8, type: 2}
+    bulletData: {fileID: 11400000, guid: 99c4936cf6dd3bb42bc5289a2d6901ff, type: 2}
     multiBulletDatas: []
     trailBulletData: {fileID: 0}
     cooldown: 15
     isChargeSkill: 0
     isConcurrentAllowed: 0
-    sePath: Slash
-    count: 0
-    speed: 1.5
+    sePath: 
+    count: 1
+    speed: 6
     angleOffset: 0
     wideAngle: 0
-    moveSpeedMultiplier: 0
+    moveSpeedMultiplier: 0.5
     delay: 10
     cost: 30
     ultimateGain: 15
@@ -131,9 +134,11 @@ MonoBehaviour:
     skillIcon: {fileID: 0}
     skillDescription: 
     patternType: 0
-    bulletData: {fileID: 11400000, guid: 991876ddeee344c439d0a2821b236af9, type: 2}
-    multiBulletDatas: []
-    trailBulletData: {fileID: 11400000, guid: 3dfeb7b8d63c8764fb71c698243e5be1, type: 2}
+    bulletData: {fileID: 11400000, guid: 13f00a2e0ca138845bbbdadfa9df1190, type: 2}
+    multiBulletDatas:
+    - {fileID: 11400000, guid: 8e6ebedf7de6b1d4baa0a240d96c3049, type: 2}
+    - {fileID: 11400000, guid: 13f00a2e0ca138845bbbdadfa9df1190, type: 2}
+    trailBulletData: {fileID: 0}
     cooldown: 0
     isChargeSkill: 0
     isConcurrentAllowed: 0
@@ -142,8 +147,8 @@ MonoBehaviour:
     speed: 8
     angleOffset: 60
     wideAngle: 0
-    moveSpeedMultiplier: 0.5
-    delay: 0
+    moveSpeedMultiplier: 0
+    delay: 5
     cost: 0
     ultimateGain: 0
     aiPriorityWeight: 0

@@ -26,6 +26,30 @@ public class DanmakuBullet : MonoBehaviour
         speed = newSpeed;
     }
 
+    public float CurrentSpeed => speed;
+    public bool IsStopped => isMovementSuspended || Mathf.Abs(speed) <= 0.02f;
+    public bool IsMoving => !IsStopped && Mathf.Abs(speed) > 0.02f;
+
+    public void SetRuntimeSpeedAndAngle(float newSpeed, float newAngle)
+    {
+        speed = newSpeed;
+        angle = newAngle;
+        isMovementSuspended = false;
+    }
+
+    public void BeginChargeDrift(float driftSpeed, float driftAngle)
+    {
+        speed = driftSpeed;
+        angle = driftAngle;
+        isMovementSuspended = false;
+    }
+
+    public void StopAtZero()
+    {
+        speed = 0f;
+        isMovementSuspended = true;
+    }
+
     private SpriteRenderer sr;
     private Collider2D col;
     private Collider2D[] allColliders;
@@ -47,7 +71,10 @@ public class DanmakuBullet : MonoBehaviour
     private bool _isDecelerating = false;
     private float _decelerationProgress = 0f;
     public int DelayFrames => delayFrames;
-
+    /// <summary>
+    /// 弾が現在有効で、移動・収束処理の対象になれるか
+    /// </summary>
+    public bool IsBulletActive => isActive && isInitialized && gameObject.activeInHierarchy;
     private int currentAnimFrame = 0;
     private float animTimer = 0f;
     private bool isAnimated = false;
@@ -141,14 +168,18 @@ public class DanmakuBullet : MonoBehaviour
         this.instanceGenerationId++;
 
         this._isContinuousDamageBullet = (data != null && data.isContinuousDamageBullet);
-
+        // BulletData の設定から、見た目の回転速度を初期化する
+        _visualSpinAngle = 0f;
+        _visualSpinSpeed = (data != null && data.rotateContinuously)
+            ? data.angularVelocity
+            : 0f;
         Transform oldAura = transform.Find("PureColorAuraObject");
         if (oldAura != null)
         {
             oldAura.name = "DELETED_OLD_AURA_REMNANT";
             Destroy(oldAura.gameObject);
         }
-
+        this._ignoreOutOfBounds = false;
         this._accumulatedCurveAngle = 0f;
         this._hasReachedMaxCurve = false;
         this.useXSkillCurve = false;
@@ -565,49 +596,42 @@ public class DanmakuBullet : MonoBehaviour
             }
         }
 
-        angle += angularVelocity * dtMove * 60f;
         speed += accel * dtMove * 60f;
         if (accel != 0 && speed > maxSpeed) speed = maxSpeed;
 
         float rad = angle * Mathf.Deg2Rad;
         transform.position += new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0) * speed * dtMove;
 
-        // 🌟【修正の核心】：回転設定が有効な弾だけ、進行方向（angle）に合わせて回転を更新する
+
+
+
+        // BulletData の設定に応じて、弾の見た目を回転させる
         bool shouldRotate = (currentData == null || currentData.rotateSpriteWithAngle);
-        if (shouldRotate)
+
+        // 継続回転が有効なら、指定された角速度で回転させる
+        if (currentData != null && currentData.rotateContinuously)
         {
-            transform.rotation = Quaternion.Euler(0, 0, angle - 90f);
-        }
-        else
-        {
-            transform.rotation = Quaternion.identity; // 回転させない弾は常にまっすぐ固定
+            // angularVelocity は度/秒なので、FixedDeltaTime を掛ける
+            _visualSpinAngle += _visualSpinSpeed * dtMove;
         }
 
+        // 進行方向への回転と、継続回転を合成する
+        float visualAngle = (shouldRotate ? angle - 90f : 0f)
+                            + _visualSpinAngle;
 
-        if (Mathf.Abs(transform.position.x) > 10f || Mathf.Abs(transform.position.y) > 10f)
+        transform.rotation = Quaternion.Euler(0f, 0f, visualAngle);
+
+
+        // 画面外に出た弾を自動消去
+        // ただし、画面外消去が無効な弾は収束処理などで管理する
+        if (!_ignoreOutOfBounds &&
+            (Mathf.Abs(transform.position.x) > 10f ||
+             Mathf.Abs(transform.position.y) > 10f))
         {
             Deactivate(false, force: true);
         }
     }
-    public void SetRuntimeSpeedAndAngle(float newSpeed, float newAngle)
-    {
-        speed = newSpeed;
-        angle = newAngle;
-        isMovementSuspended = false;
-    }
 
-    public void BeginChargeDrift(float driftSpeed, float driftAngle)
-    {
-        speed = driftSpeed;
-        angle = driftAngle;
-        isMovementSuspended = false;
-    }
-
-    public void StopAtZero()
-    {
-        speed = 0f;
-        isMovementSuspended = true;
-    }
     private float GetAngleToTarget()
     {
         Transform target = null;
@@ -680,14 +704,19 @@ public class DanmakuBullet : MonoBehaviour
         if (collision.gameObject == owner || collision.transform.IsChildOf(owner.transform)) return;
 
         PlayerStatusManager statusMgr = collision.GetComponent<PlayerStatusManager>();
-        if (statusMgr == null) statusMgr = collision.GetComponentInParent<PlayerStatusManager>();
+        if (statusMgr == null)
+            statusMgr = collision.GetComponentInParent<PlayerStatusManager>();
 
         PlayerHitHandler hitHandler = collision.GetComponent<PlayerHitHandler>();
-        if (hitHandler == null) hitHandler = collision.GetComponentInParent<PlayerHitHandler>();
+        if (hitHandler == null)
+            hitHandler = collision.GetComponentInParent<PlayerHitHandler>();
 
-        // 🌟 A. 【削り弾（継続ダメージ弾）の処理】
-        // 削り弾は相手のどこに触れても（領域や判定を問わず）継続的にダメージを与え続けます
-        if (_isContinuousDamageBullet)
+        // 相手がスペル中かを判定
+        bool isTargetSpellActive =
+            statusMgr != null && statusMgr.isSpellCardActive;
+
+        // 削り弾は、相手がスペル中でない場合のみ継続ダメージ処理を行う
+        if (_isContinuousDamageBullet && !isTargetSpellActive)
         {
             if (collision.CompareTag(targetTag) || statusMgr != null)
             {
@@ -706,9 +735,8 @@ public class DanmakuBullet : MonoBehaviour
             return;
         }
 
-        // 🌟 B. 【通常弾の処理】
-        // 通常弾は、相手の指定されたターゲットタグ（例: "EnemyBullet" や "PlayerBullet" など）を持つオブジェクト、
-        // または明確なヒットボックス（Hitboxタグ等）に接触したときだけ命中とみなして消滅させる
+        // 通常弾の処理
+        // 削り弾でも、相手がスペル中ならこちらの処理に進む
         if (collision.CompareTag(targetTag))
         {
             if (statusMgr != null && statusMgr.gameObject != owner)
@@ -717,8 +745,13 @@ public class DanmakuBullet : MonoBehaviour
                 {
                     _nextHitEnableFrame = Time.frameCount + MULTI_HIT_INTERVAL_FRAMES;
 
-                    collision.SendMessage("OnHit", currentData.damage, SendMessageOptions.DontRequireReceiver);
-                    statusMgr.SendMessage("OnHit", currentData.damage, SendMessageOptions.DontRequireReceiver);
+                    collision.SendMessage(
+                        "OnHit", currentData.damage,
+                        SendMessageOptions.DontRequireReceiver);
+
+                    statusMgr.SendMessage(
+                        "OnHit", currentData.damage,
+                        SendMessageOptions.DontRequireReceiver);
 
                     if (!isIndestructible)
                     {
@@ -728,7 +761,18 @@ public class DanmakuBullet : MonoBehaviour
             }
         }
     }
+    /// <summary>
+    /// 見た目のスケールだけを変更する。
+    /// Collider2Dや弾の移動処理には影響させない。
+    /// </summary>
+    public void SetVisualScale(Vector3 scale)
+    {
+        if (sr == null)
+            sr = GetComponent<SpriteRenderer>();
 
+        if (sr != null)
+            sr.transform.localScale = scale;
+    }
     private void OnTriggerEnter2D(Collider2D collision) { HandleHitCollisionLogic(collision); }
     private void OnTriggerStay2D(Collider2D collision) { HandleHitCollisionLogic(collision); }
 
@@ -766,6 +810,19 @@ public class DanmakuBullet : MonoBehaviour
         {
             Destroy(gameObject);
         }
+    }
+    private float _visualSpinAngle = 0f;
+    private float _visualSpinSpeed = 0f;
+    // 特定のスキル弾では画面外自動消去を無効化する
+    private bool _ignoreOutOfBounds = false;
+
+    public void SetIgnoreOutOfBounds(bool ignore)
+    {
+        _ignoreOutOfBounds = ignore;
+    }
+    public void SetVisualSpin(float spinDegPerSecond)
+    {
+        _visualSpinSpeed = spinDegPerSecond;
     }
     public void Deactivate(bool playBreakEffect) { Deactivate(playBreakEffect, force: false); }
     public void Deactivate() { Deactivate(false, force: false); }

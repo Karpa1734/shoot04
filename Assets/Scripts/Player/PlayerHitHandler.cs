@@ -215,6 +215,9 @@ public class PlayerHitHandler : MonoBehaviour
 
     IEnumerator ExplosionAndStunRoutine()
     {
+        // 撃破演出がすでに進行中なら、二重起動しない
+        if (_isHandlingExplosion) yield break;
+        _isHandlingExplosion = true;
 
         Vector3 hitPos = transform.position;
 
@@ -486,6 +489,8 @@ public class PlayerHitHandler : MonoBehaviour
                     yield break;
                 }
             }
+            _isHandlingExplosion = false;
+            yield break;
         }
         else
         {
@@ -500,6 +505,8 @@ public class PlayerHitHandler : MonoBehaviour
             }
 
             yield return StartCoroutine(PerformKORoundEndRoutine(isMatchGameOver));
+
+            _isHandlingExplosion = false;
         }
     }
     
@@ -615,7 +622,7 @@ public class PlayerHitHandler : MonoBehaviour
 
         if (playerAnim != null && !isSpellActive)
         {
-            playerAnim.TriggerDamageAnimation();
+            //playerAnim.TriggerDamageAnimation();
         }
 
         if (myStatusManager != null)

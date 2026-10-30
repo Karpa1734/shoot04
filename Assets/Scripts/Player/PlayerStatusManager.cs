@@ -388,7 +388,32 @@ public class PlayerStatusManager : MonoBehaviour
             Debug.Log($"<color=yellow>🔧 [DEBUG MODE] シーン直接起動を検知。インスペクターのデバッグ用データ【{characterData.characterName}】を同期しました。</color>");
         }
 #endif
-        BGMManager.Instance.Play(BGMPath.BATTLE01,0.7f,1.0f);
+
+
+
+        switch (StageSelectionData.SelectedStageId) {
+            case 1 : 
+                BGMManager.Instance.Play(BGMPath.BATTLE01, 0.7f, 1.0f);
+                break;
+            case 2:
+                BGMManager.Instance.Play(BGMPath.GREED, 0.7f, 1.0f);
+                break;
+            case 3:
+                BGMManager.Instance.Play(BGMPath.LUST, 0.7f, 1.0f);
+                break;
+            case 4:
+                BGMManager.Instance.Play(BGMPath.BATTLE01, 0.7f, 1.0f);
+                break;
+            case 5:
+                BGMManager.Instance.Play(BGMPath.BATTLE01, 0.7f, 1.0f);
+                break;
+            case 6:
+                BGMManager.Instance.Play(BGMPath.ENVY, 0.7f, 1.0f);
+                break;
+            case 7:
+                BGMManager.Instance.Play(BGMPath.GLUTTONY, 0.7f, 1.0f);
+                break;
+        }
         // 看板テキストやUIカラー、COM名への流し込みを実行
         ApplyCharacterSettings();
 

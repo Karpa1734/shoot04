@@ -20,17 +20,17 @@ MonoBehaviour:
   rankSpellZone: 3
   characterName: Loociel
   imageColor: {r: 1, g: 0, b: 1, a: 1}
-  characterSprite: {fileID: 0}
-  spellCardName: "\u300C\u2606\u2606\u2606\u2606\u300D"
-  customPassiveName: "\u71C3\u3048\u4E0A\u304C\u308B\u6012\u308A"
+  characterSprite: {fileID: 21300000, guid: 56ab2cd299a432342b9c4f64dd4c9a68, type: 3}
+  spellCardName: "\u300C\u30B0\u30EA\u30C3\u30C1\u30EB\u30FC\u30E0\u300D"
+  customPassiveName: "\u30D0\u30EB\u30CD\u30E9\u30D3\u30EA\u30C6\u30A3 "
   customPassiveDescription: "\u88AB\u5F3E\u6642\u306B\u653B\u6483\u529B\u304C\u4E0A\u6607\u3059\u308B"
-  customSpellCardDisplayName: "\u30D5\u30E9\u30E1\u30EB\u306E\u8CE2\u8005\u77F3"
+  customSpellCardDisplayName: "\u30B0\u30EA\u30C3\u30C1\u30EB\u30FC\u30E0"
   customSpellCardDescription: "\u9818\u57DF\u5C55\u958B\u4E2D\u306E\u7279\u6B8A\u52B9\u679C\u8AAC\u660E"
-  spellCircleSprite: {fileID: 21300000, guid: ac6ca36c2293f6a448d41b3e2d30a114, type: 3}
-  characterAnimatorController: {fileID: 0}
+  spellCircleSprite: {fileID: 21300000, guid: 5e8b1e44451815440aabf22a0e7ac140, type: 3}
+  characterAnimatorController: {fileID: 9100000, guid: a5abd211a43df534a9f8148df8acad6a, type: 2}
   characterOverheatDuration: 20
-  characterSpellBGBase: {fileID: -3981330863790201721, guid: 34e5e779eaeb6c849aad3e9808216d93, type: 3}
-  characterSpellBGAdditive: {fileID: 1580298366651251162, guid: 628d93958a367804e8e59b0f63d8ba73, type: 3}
+  characterSpellBGBase: {fileID: 21300000, guid: 34e5e779eaeb6c849aad3e9808216d93, type: 3}
+  characterSpellBGAdditive: {fileID: 21300000, guid: e23c4ffb863399f4dbf049abf247985e, type: 3}
   isBaseScrollActive: 0
   isAdditiveRotateActive: 0
   isAdditiveScrollActive: 1
@@ -82,7 +82,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0
     delay: 5
     cost: 20
-    ultimateGain: 8
+    ultimateGain: 15
     aiPriorityWeight: 0
   skillC:
     skillName: "\u30A2\u30EB\u30B1\u30DF\u30FC\u30D5\u30E9\u30C3\u30B7\u30E5"

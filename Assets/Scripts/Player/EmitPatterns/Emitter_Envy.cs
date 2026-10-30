@@ -1,6 +1,7 @@
 ﻿using KanKikuchi.AudioManager;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.AppUI.UI;
 using UnityEngine;
 
 public class Emitter_Envy : PlayerDanmakuEmitter
@@ -36,6 +37,19 @@ public class Emitter_Envy : PlayerDanmakuEmitter
             Count2 *= 2; // Double the count during spell card
         }
 
+
+        if (pAnim != null)
+        {
+            Animator anim = pAnim.GetComponentInChildren<Animator>();
+
+            if (anim != null)
+            {
+                anim.ResetTrigger("SkillZ2");
+                anim.ResetTrigger("SkillZ");
+                anim.SetTrigger("SkillZ");
+            }
+        }
+
         try
         {
             while (true)
@@ -48,7 +62,6 @@ public class Emitter_Envy : PlayerDanmakuEmitter
                 }
 
                 PlaySkillSE(s.sePath);
-                if (pAnim != null) pAnim.TriggerSkillAnimation(s.skillName);
 
                 float targetAngle = GetAngleToTarget(transform.position) + s.angleOffset;
 
@@ -93,7 +106,17 @@ public class Emitter_Envy : PlayerDanmakuEmitter
             _isEnvyZHolding = false;
             _activeSkillCoroutines--;
             if (_activeSkillCoroutines < 0) _activeSkillCoroutines = 0;
+            if (pAnim != null)
+            {
+                Animator anim = pAnim.GetComponentInChildren<Animator>();
 
+                if (anim != null)
+                {
+                    anim.ResetTrigger("SkillZ2");
+                    anim.ResetTrigger("SkillZ");
+                    anim.SetTrigger("SkillZ2");
+                }
+            }
             SkillManager skillMgr = GetComponentInChildren<SkillManager>();
             if (skillMgr == null && _rootOwner != null) skillMgr = _rootOwner.GetComponentInChildren<SkillManager>();
             if (skillMgr != null)
@@ -120,24 +143,49 @@ public class Emitter_Envy : PlayerDanmakuEmitter
     protected override IEnumerator ExecuteSkillX(PlayerSkillData.SkillSettings s)
     {
         _activeSkillCoroutines++;
-        PlayerMove myMove = _rootOwner != null ? _rootOwner.GetComponent<PlayerMove>() : GetComponentInParent<PlayerMove>();
 
-        if (myMove != null && !_isEXSkillActive) myMove.skillSpeedMultiplier = s.moveSpeedMultiplier;
+        PlayerMove myMove = _rootOwner != null
+            ? _rootOwner.GetComponent<PlayerMove>()
+            : GetComponentInParent<PlayerMove>();
+
+        if (myMove != null && !_isEXSkillActive)
+            myMove.skillSpeedMultiplier = s.moveSpeedMultiplier;
+
         PlayerStatusManager myStatus = GetComponentInParent<PlayerStatusManager>();
 
-        bool isSpellActive = (myStatus != null && myStatus.isSpellCardActive);
-        int way = isSpellActive ? 12 : 8; // Increase way count during spell card
+        bool isSpellActive = myStatus != null && myStatus.isSpellCardActive;
+        int way = isSpellActive ? 12 : 8;
+
+        PlayerAnimation pAnim = GetComponentInChildren<PlayerAnimation>();
+
+        if (pAnim == null && _rootOwner != null)
+            pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
 
         try
         {
-            FireCurvingOmnidirectionalShot(s, 0.6f, 40f, 120f,way);
+            if (pAnim != null)
+            {
+                Animator anim = pAnim.GetComponentInChildren<Animator>();
+
+                if (anim != null)
+                {
+                    anim.ResetTrigger("SkillX");
+                    anim.SetTrigger("SkillX");
+                }
+            }
+            FireCurvingOmnidirectionalShot(s, 0.6f, 40f, 120f, way);
+
             yield return new WaitForSeconds(s.cooldown);
         }
         finally
         {
-            if (myMove != null && !_isEXSkillActive) myMove.skillSpeedMultiplier = 1.0f;
+            if (myMove != null && !_isEXSkillActive)
+                myMove.skillSpeedMultiplier = 1.0f;
+
             _activeSkillCoroutines--;
-            if (_activeSkillCoroutines < 0) _activeSkillCoroutines = 0;
+
+            if (_activeSkillCoroutines < 0)
+                _activeSkillCoroutines = 0;
         }
     }
     protected override IEnumerator ExecuteSkillC(PlayerSkillData.SkillSettings s)
@@ -218,7 +266,18 @@ public class Emitter_Envy : PlayerDanmakuEmitter
 
         if (myMove == null)
             yield break;
+        PlayerAnimation pAnim = GetComponentInChildren<PlayerAnimation>();
+        if (pAnim == null && _rootOwner != null) pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
+        if (pAnim != null)
+        {
+            Animator anim = pAnim.GetComponentInChildren<Animator>();
 
+            if (anim != null)
+            {
+                anim.ResetTrigger("SkillV");
+                anim.SetTrigger("SkillV");
+            }
+        }
         // Spell中は長くする
         float duration = (myStatus != null && myStatus.isSpellCardActive) ? 5.0f : 3.0f;
 
@@ -327,6 +386,7 @@ public class Emitter_Envy : PlayerDanmakuEmitter
         PlayerAnimation pAnim = GetComponentInChildren<PlayerAnimation>();
         if (pAnim == null && _rootOwner != null) pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
 
+
         if (myMove != null)
         {
             myMove.skillSpeedMultiplier = (s.moveSpeedMultiplier > 0f) ? s.moveSpeedMultiplier : 0.7f;
@@ -352,8 +412,17 @@ public class Emitter_Envy : PlayerDanmakuEmitter
 
         try
         {
-            if (pAnim != null) pAnim.TriggerSkillAnimation(s.skillName);
+            if (pAnim != null)
+            {
+                Animator anim = pAnim.GetComponentInChildren<Animator>();
 
+                if (anim != null)
+                {
+                    anim.ResetTrigger("SkillZ2");
+                    anim.ResetTrigger("SkillZ");
+                    anim.SetTrigger("SkillZ");
+                }
+            }
             while (elapsed < exDuration)
             {
                 if (!PlayerMove.CanShoot)
@@ -408,7 +477,17 @@ public class Emitter_Envy : PlayerDanmakuEmitter
             {
                 myStatus.DeactivateSpellCard(false);
             }
+            if (pAnim != null)
+            {
+                Animator anim = pAnim.GetComponentInChildren<Animator>();
 
+                if (anim != null)
+                {
+                    anim.ResetTrigger("SkillZ2");
+                    anim.ResetTrigger("SkillZ");
+                    anim.SetTrigger("SkillZ2");
+                }
+            }
             _isEXSkillActive = false;
             _activeSkillCoroutines--;
             if (_activeSkillCoroutines < 0) _activeSkillCoroutines = 0;
@@ -426,9 +505,7 @@ public class Emitter_Envy : PlayerDanmakuEmitter
         PlayerMove myMove = _rootOwner != null ? _rootOwner.GetComponent<PlayerMove>() : GetComponentInParent<PlayerMove>();
         PlaySkillSE(s.sePath);
 
-        PlayerAnimation pAnim = GetComponentInChildren<PlayerAnimation>();
-        if (pAnim == null && _rootOwner != null) pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
-        if (pAnim != null) pAnim.TriggerSkillAnimation(s.skillName);
+
 
         float curveDirection = (Random.value < 0.5f) ? 1f : -1f;
         float curveIntensity = Random.Range(angularMin, angularMax);

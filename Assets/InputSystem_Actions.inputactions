@@ -211,7 +211,7 @@
                 {
                     "name": "",
                     "id": "fc4b12fc-0b79-4a03-9ebf-7e0a30194edb",
-                    "path": "<Keyboard>/l",
+                    "path": "<Keyboard>/z",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -255,7 +255,7 @@
                 {
                     "name": "",
                     "id": "d5ef0317-3142-4f0e-bdd7-68d3726f8375",
-                    "path": "<Keyboard>/k",
+                    "path": "<Keyboard>/x",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -299,7 +299,7 @@
                 {
                     "name": "",
                     "id": "02ed368b-0901-418a-a761-4cabbcd794bf",
-                    "path": "<Keyboard>/j",
+                    "path": "<Keyboard>/c",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -354,7 +354,7 @@
                 {
                     "name": "modifier",
                     "id": "af7ad4ff-5b21-4ca4-9157-25ef715e3ec8",
-                    "path": "<Keyboard>/j",
+                    "path": "<Keyboard>/c",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -365,7 +365,7 @@
                 {
                     "name": "binding",
                     "id": "4d56ebad-8024-4eb6-ba4d-6bb370b26322",
-                    "path": "<Keyboard>/h",
+                    "path": "<Keyboard>/v",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -387,7 +387,7 @@
                 {
                     "name": "modifier",
                     "id": "71a1980f-78e7-4156-bd66-f6b3d3f6141b",
-                    "path": "<Keyboard>/h",
+                    "path": "<Keyboard>/v",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -398,7 +398,7 @@
                 {
                     "name": "binding",
                     "id": "d4658526-f6c5-4bed-9dcf-297b0da6641b",
-                    "path": "<Keyboard>/j",
+                    "path": "<Keyboard>/c",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -442,7 +442,7 @@
                 {
                     "name": "",
                     "id": "dec179dc-1bbd-495f-9d03-b0d7a7494ec7",
-                    "path": "<Keyboard>/h",
+                    "path": "<Keyboard>/v",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -607,7 +607,7 @@
                 {
                     "name": "modifier",
                     "id": "43b9483e-4381-4ce9-ba2e-e8450d9bbf22",
-                    "path": "<Keyboard>/l",
+                    "path": "<Keyboard>/z",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -618,7 +618,7 @@
                 {
                     "name": "binding",
                     "id": "7e5a6305-7cd6-4b43-bc0c-d46f529d11a3",
-                    "path": "<Keyboard>/k",
+                    "path": "<Keyboard>/x",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -640,7 +640,7 @@
                 {
                     "name": "modifier",
                     "id": "ee9b5e8d-10c9-451f-8b3a-c2387f172638",
-                    "path": "<Keyboard>/k",
+                    "path": "<Keyboard>/x",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
@@ -651,7 +651,7 @@
                 {
                     "name": "binding",
                     "id": "a00c78ae-afac-41b6-9768-a70efdf4c1ff",
-                    "path": "<Keyboard>/l",
+                    "path": "<Keyboard>/z",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",

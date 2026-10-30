@@ -251,9 +251,11 @@ public class Emitter_Sloth : PlayerDanmakuEmitter
         if (pAnim != null)
         {
             Animator anim = pAnim.GetComponentInChildren<Animator>();
+
             if (anim != null)
             {
-                anim.SetTrigger("SkillZ");
+                anim.ResetTrigger("SkillX");
+                anim.SetTrigger("SkillX");
             }
         }
 
@@ -357,7 +359,13 @@ public class Emitter_Sloth : PlayerDanmakuEmitter
         if (pAnim == null && _rootOwner != null) pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
         if (pAnim != null)
         {
-            pAnim.TriggerSkillAnimation(s.skillName);
+            Animator anim = pAnim.GetComponentInChildren<Animator>();
+
+            if (anim != null)
+            {
+                anim.ResetTrigger("SkillC");
+                anim.SetTrigger("SkillC");
+            }
         }
 
         PlaySkillSE(s.sePath);
@@ -383,7 +391,7 @@ public class Emitter_Sloth : PlayerDanmakuEmitter
             circleLogic.Initialize(_rootOwner, s.bulletData, targetTag, fireInterval);
         }
 
-        yield return new WaitForSeconds(s.cooldown);
+        yield return new WaitForSeconds(0.5f);
 
         if (myMove != null && !_isEXSkillActive) myMove.skillSpeedMultiplier = 1.0f;
         _activeSkillCoroutines--;
@@ -402,7 +410,13 @@ public class Emitter_Sloth : PlayerDanmakuEmitter
             if (pAnim == null && _rootOwner != null) pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
             if (pAnim != null)
             {
-                pAnim.TriggerSkillAnimation(s.skillName);
+                Animator anim = pAnim.GetComponentInChildren<Animator>();
+
+                if (anim != null)
+                {
+                    anim.ResetTrigger("SkillV");
+                    anim.SetTrigger("SkillV");
+                }
             }
 
             PlaySkillSE(s.sePath);
@@ -461,10 +475,18 @@ public class Emitter_Sloth : PlayerDanmakuEmitter
             PlaySkillSE(SEPath.SLASH);
             PlaySkillSE(SEPath.LASER7);
 
-            // 🎬 モーションや演出の再生
             PlayerAnimation pAnim = GetComponentInChildren<PlayerAnimation>();
-            if (pAnim != null) pAnim.TriggerSkillAnimation(s.skillName);
+            if (pAnim == null && _rootOwner != null) pAnim = _rootOwner.GetComponentInChildren<PlayerAnimation>();
+            if (pAnim != null)
+            {
+                Animator anim = pAnim.GetComponentInChildren<Animator>();
 
+                if (anim != null)
+                {
+                    anim.ResetTrigger("ULT");
+                    anim.SetTrigger("ULT");
+                }
+            }
             // 🌟 領域（Domain）オブジェクトの生成
             GameObject domainObj = new GameObject("SlothUltDomainArea");
             SlothUltDomain domainLogic = domainObj.AddComponent<SlothUltDomain>();

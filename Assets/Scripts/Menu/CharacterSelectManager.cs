@@ -6,7 +6,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-
 public class CharacterSelectManager : MonoBehaviour
 {
     [Header("🎯 UIアタッチ枠")]
@@ -102,7 +101,8 @@ public class CharacterSelectManager : MonoBehaviour
     public TextMeshProUGUI progressText;
 
     private bool _isLoadingScene = false;
-
+    [Header("ステージ選択UI")]
+    public GameObject stageSelectSubMenu;
     void Awake()
     {
         SetDetailCanvasVisible(1, false);
@@ -121,7 +121,8 @@ public class CharacterSelectManager : MonoBehaviour
 
         SetDetailCanvasVisible(1, false);
         SetDetailCanvasVisible(2, false);
-
+        if (stageSelectSubMenu != null)
+            stageSelectSubMenu.SetActive(false);
         bool isCleared = false;
         try
         {
@@ -378,11 +379,11 @@ public class CharacterSelectManager : MonoBehaviour
 
         if (executeCursorScroll && isUpHeld)
         {
-            _currentCursor = (_currentCursor - 1 + (maxIndexLimit + 1)) % (maxIndexLimit + 1);
+            MoveCursor(-1, maxIndexLimit);
         }
         else if (executeCursorScroll && isDownHeld)
         {
-            _currentCursor = (_currentCursor + 1) % (maxIndexLimit + 1);
+            MoveCursor(1, maxIndexLimit);
         }
 
         if (prevCursor != _currentCursor)
@@ -952,6 +953,10 @@ public class CharacterSelectManager : MonoBehaviour
             {
                 _isP2SelectingPhase = true;
                 _currentCursor = 0;
+
+                // 1Pが先頭のキャラを選んでいた場合も飛ばす
+                EnsureCursorSelectable(_selectableCharacterCount);
+
                 _inputCooldownTimer = 0.2f;
 
                 UpdateSelectionVisuals();
@@ -963,17 +968,31 @@ public class CharacterSelectManager : MonoBehaviour
 
             if (_finalP2CharacterId == _selectableCharacterCount)
             {
-                GameSelectionData.SelectedCharacterP2 = Random.Range(0, _selectableCharacterCount);
-                if (GameSelectionData.CurrentMode == GameSelectionData.GameMode.VsCom && _selectableCharacterCount > 1)
+                // ランダム選択：1Pと異なるキャラを抽選
+                if (_selectableCharacterCount <= 1)
                 {
-                    while (GameSelectionData.SelectedCharacterP2 == GameSelectionData.SelectedCharacterP1)
-                    {
-                        GameSelectionData.SelectedCharacterP2 = Random.Range(0, _selectableCharacterCount);
-                    }
+                    return;
                 }
+
+                do
+                {
+                    GameSelectionData.SelectedCharacterP2 =
+                        Random.Range(0, _selectableCharacterCount);
+                }
+                while (GameSelectionData.SelectedCharacterP2 ==
+                       GameSelectionData.SelectedCharacterP1);
             }
             else
             {
+                // 通常選択：1Pと同じキャラなら決定させない
+                if (_finalP2CharacterId ==
+                    GameSelectionData.SelectedCharacterP1)
+                {
+                    EnsureCursorSelectable(_selectableCharacterCount);
+                    UpdateSelectionVisuals();
+                    return;
+                }
+
                 GameSelectionData.SelectedCharacterP2 = _finalP2CharacterId;
             }
 
@@ -1000,7 +1019,8 @@ public class CharacterSelectManager : MonoBehaviour
         _isGameStartReadyPhase = false;
         _finalP2CharacterId = -1;
 
-        if (gameStartText != null) gameStartText.gameObject.SetActive(false);
+        if (gameStartText != null)
+            gameStartText.gameObject.SetActive(false);
 
         if (GameSelectionData.CurrentMode == GameSelectionData.GameMode.Story)
         {
@@ -1011,7 +1031,10 @@ public class CharacterSelectManager : MonoBehaviour
         else
         {
             _isP2SelectingPhase = true;
-            _currentCursor = 0;
+
+            // 1Pの選択キャラはリセットしない
+            // 2Pのカーソルが1Pと重複していたら移動する
+            EnsureCursorSelectable(_selectableCharacterCount);
         }
 
         UpdateSelectionVisuals();
@@ -1021,10 +1044,13 @@ public class CharacterSelectManager : MonoBehaviour
     {
         if (_isP2SelectingPhase)
         {
-            _selectableCharacterCount = Mathf.Min(displayCharacterCount, availableCharacters.Count);
+            // 2P選択から1P選択へ戻る処理の例
             _isP2SelectingPhase = false;
-            _finalP1CharacterId = -1;
-            _currentCursor = 0;
+            _isGameStartReadyPhase = false;
+
+            // SelectedCharacterP1 と _finalP1CharacterId は消去しない
+            _currentCursor = GameSelectionData.SelectedCharacterP1;
+
             UpdateSelectionVisuals();
         }
         else
@@ -1043,11 +1069,21 @@ public class CharacterSelectManager : MonoBehaviour
 
     private void LoadGameplayScene()
     {
-        if (_isLoadingScene) return;
-        _isLoadingScene = true;
+        if (stageSelectSubMenu == null)
+        {
+            Debug.LogWarning("ステージ選択Canvasが設定されていません。");
+            return;
+        }
 
-        BGMManager.Instance.FadeOut();
-        StartCoroutine(LoadSceneAsyncRoutine("Shoot"));
+        _isGameStartReadyPhase = false;
+        if (gameStartText != null)
+            gameStartText.gameObject.SetActive(false);
+
+        // キャラ選択画面を非表示にする
+        gameObject.SetActive(false);
+
+        // ステージ選択画面を表示する
+        stageSelectSubMenu.SetActive(true);
     }
 
     private IEnumerator LoadSceneAsyncRoutine(string sceneName)
@@ -1118,5 +1154,45 @@ public class CharacterSelectManager : MonoBehaviour
 
             yield return null;
         }
+    }
+    // 2Pが選択できるキャラかどうかを判定
+    private bool IsCursorSelectable(int index)
+    {
+        // 2P選択中、1Pが選んだキャラは選択不可
+        if (_isP2SelectingPhase &&
+            index < _selectableCharacterCount &&
+            index == GameSelectionData.SelectedCharacterP1)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    // 指定方向にカーソルを移動し、選択できないキャラを飛ばす
+    private void MoveCursor(int direction, int maxIndexLimit)
+    {
+        int cursorCount = maxIndexLimit + 1;
+
+        for (int i = 0; i < cursorCount; i++)
+        {
+            _currentCursor = (_currentCursor + direction + cursorCount) % cursorCount;
+
+            if (IsCursorSelectable(_currentCursor))
+            {
+                return;
+            }
+        }
+    }
+
+    // 選択フェーズ開始時など、現在のカーソル位置が選択不可なら移動
+    private void EnsureCursorSelectable(int maxIndexLimit)
+    {
+        if (IsCursorSelectable(_currentCursor))
+        {
+            return;
+        }
+
+        MoveCursor(1, maxIndexLimit);
     }
 }

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5491d68127e55f344a07fa9d78b6263e, type: 3}
+  m_Name: Envy
+  m_EditorClassIdentifier: 
+  stageName: "\u6DF1\u6D77\u30B3\u30F3\u30B5\u30FC\u30C8\u30DB\u30FC\u30EB"
+  farBackground: {fileID: 21300000, guid: ec2dff99901619643b3c9e62372529e4, type: 3}
+  middleBackground: {fileID: 21300000, guid: 1ff08ee73753d804e9cd1545039facbf, type: 3}
+  nearBackground: {fileID: 21300000, guid: 58767fb277b9449478aaecb7c52695b9, type: 3}
+  farSpeed: 0.5
+  middleSpeed: 1.5
+  nearSpeed: 3

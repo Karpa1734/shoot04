@@ -48,6 +48,7 @@ MonoBehaviour:
     skillDescription: 
     patternType: 0
     bulletData: {fileID: 11400000, guid: 5476c1af008d36944a73b7585b4e9a15, type: 2}
+    multiBulletDatas: []
     trailBulletData: {fileID: 0}
     cooldown: 1.5
     isChargeSkill: 1
@@ -61,12 +62,14 @@ MonoBehaviour:
     delay: 10
     cost: 30
     ultimateGain: 6
+    aiPriorityWeight: 0
   skillX:
     skillName: "\u865A\u98FE\u306E\u8CA1\u8CA8"
     skillIcon: {fileID: 21300000, guid: 740ee69dee449674d92d64c732a964ab, type: 3}
     skillDescription: 
     patternType: 17
     bulletData: {fileID: 11400000, guid: ac38d131436dc834abdea75b2b7d4d54, type: 2}
+    multiBulletDatas: []
     trailBulletData: {fileID: 0}
     cooldown: 4
     isChargeSkill: 0
@@ -80,12 +83,14 @@ MonoBehaviour:
     delay: 15
     cost: 10
     ultimateGain: 8
+    aiPriorityWeight: 0
   skillC:
     skillName: "\u30A2\u30EB\u30B1\u30DF\u30FC\u30D5\u30E9\u30C3\u30B7\u30E5"
     skillIcon: {fileID: 21300000, guid: b351b8db71d0f994e9b172445ec0ee9a, type: 3}
     skillDescription: 
     patternType: 18
     bulletData: {fileID: 11400000, guid: 33b2b8650a1b5f84d8880d2294fe894c, type: 2}
+    multiBulletDatas: []
     trailBulletData: {fileID: 11400000, guid: 50b30e67f1a21ac49b3ddf62fce0f8af, type: 2}
     cooldown: 6
     isChargeSkill: 0
@@ -99,12 +104,14 @@ MonoBehaviour:
     delay: 5
     cost: 40
     ultimateGain: 10
+    aiPriorityWeight: 0
   skillV:
     skillName: "\u30DE\u30B0\u30CD\u30C3\u30C8\u30B9\u30EC\u30A4\u30D6"
     skillIcon: {fileID: 21300000, guid: 467c361a2ad62174fa23d22b481dd4d8, type: 3}
     skillDescription: 
     patternType: 13
     bulletData: {fileID: 11400000, guid: 780d394183a2cc6489071754715cf0d8, type: 2}
+    multiBulletDatas: []
     trailBulletData: {fileID: 0}
     cooldown: 15
     isChargeSkill: 0
@@ -118,12 +125,14 @@ MonoBehaviour:
     delay: 10
     cost: 30
     ultimateGain: 15
+    aiPriorityWeight: 0
   skillEX:
     skillName: "\u30D5\u30EB\u30FC\u30EB\u30FB\u30C9\u30FB\u30E2\u30CD"
     skillIcon: {fileID: 0}
     skillDescription: 
     patternType: 0
     bulletData: {fileID: 11400000, guid: 991876ddeee344c439d0a2821b236af9, type: 2}
+    multiBulletDatas: []
     trailBulletData: {fileID: 11400000, guid: 3dfeb7b8d63c8764fb71c698243e5be1, type: 2}
     cooldown: 0
     isChargeSkill: 0
@@ -137,3 +146,4 @@ MonoBehaviour:
     delay: 0
     cost: 0
     ultimateGain: 0
+    aiPriorityWeight: 0

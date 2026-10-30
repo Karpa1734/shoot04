@@ -63,6 +63,16 @@ public class DanmakuAgent : Agent
     [SerializeField] private InputAction skillVAction;
     [SerializeField] private InputAction slowAction;
 
+    [Header("🤖 AIチャージスキル設定（秒）")]
+    [SerializeField] private Vector2 _zChargeDuration = new Vector2(1f, 3f);
+    [SerializeField] private Vector2 _xChargeDuration = new Vector2(1f, 3f);
+    [SerializeField] private Vector2 _cChargeDuration = new Vector2(1f, 3f);
+    [SerializeField] private Vector2 _vChargeDuration = new Vector2(1f, 3f);
+
+    private float _aiChargeElapsedSeconds = 0f;
+    private float _aiChargeTargetSeconds = 0f;
+    private bool _aiChargeCompleted = false;
+
     // 🦥【新規追加】：チョン避け（一方向引き付け）慣性ホールド用の内部ワーク変数
     private float _chonTimer = 0f;
     private Vector2 _chonLockedDirection = Vector2.zero;
@@ -353,45 +363,98 @@ public class DanmakuAgent : Agent
             slow = autoSlowToggle
         };
 
-        bool isCurrentZCharge = (statusManager != null && statusManager.characterData != null && statusManager.characterData.skillZ.isChargeSkill);
+        PlayerSkillData charData =
+            statusManager != null ? statusManager.characterData : null;
 
-        if (isCurrentZCharge && attackAction == 1)
+        // 現在選択されているスキルのチャージ設定を取得
+        bool isChargeSkill = false;
+        Vector2 chargeDuration = Vector2.zero;
+
+        if (charData != null)
         {
-            // 🌟【チャージ開始時の完全ランダム抽選】：
-            // Zスキルを押し始めた瞬間に、今回のチャージ限界フレームを完全にランダム（25フレーム〜85フレームの間）で決定！
-            if (_aiChargeFrameTimer == 0)
+            switch (attackAction)
             {
-                _aiDynamicChargeTarget = UnityEngine.Random.Range(25, 86);
+                case 1:
+                    isChargeSkill = charData.skillZ.isChargeSkill;
+                    chargeDuration = _zChargeDuration;
+                    break;
+
+                case 2:
+                    isChargeSkill = charData.skillX.isChargeSkill;
+                    chargeDuration = _xChargeDuration;
+                    break;
+
+                case 3:
+                    isChargeSkill = charData.skillC.isChargeSkill;
+                    chargeDuration = _cChargeDuration;
+                    break;
+
+                case 4:
+                    isChargeSkill = charData.skillV.isChargeSkill;
+                    chargeDuration = _vChargeDuration;
+                    break;
+            }
+        }
+
+        // チャージスキルを選択している場合
+        if (attackAction >= 1 && attackAction <= 4 && isChargeSkill)
+        {
+            // 別のスキルに切り替わったらチャージ状態を初期化
+            if (_aiCurrentChargingSkillSlot != attackAction)
+            {
+                _aiCurrentChargingSkillSlot = attackAction;
+                _aiChargeElapsedSeconds = 0f;
+                _aiChargeCompleted = false;
+
+                float minDuration = Mathf.Max(0.05f, chargeDuration.x);
+                float maxDuration = Mathf.Max(minDuration, chargeDuration.y);
+
+                // 今回のチャージ時間をランダムに決定
+                _aiChargeTargetSeconds =
+                    UnityEngine.Random.Range(minDuration, maxDuration);
             }
 
-            _aiChargeFrameTimer++;
+            if (!_aiChargeCompleted)
+            {
+                _aiChargeElapsedSeconds += Time.fixedDeltaTime;
 
-            if (_aiChargeFrameTimer <= _aiDynamicChargeTarget)
-            {
-                frameInput.shotZ = true;
+                // チャージ中は対応するスキルの入力を維持
+                if (_aiChargeElapsedSeconds < _aiChargeTargetSeconds)
+                {
+                    switch (attackAction)
+                    {
+                        case 1: frameInput.shotZ = true; break;
+                        case 2: frameInput.shotX = true; break;
+                        case 3: frameInput.shotC = true; break;
+                        case 4: frameInput.shotV = true; break;
+                    }
+                }
+                else
+                {
+                    // チャージ完了後は入力を解除する
+                    _aiChargeCompleted = true;
+                }
             }
-            else
-            {
-                frameInput.shotZ = false;
-                _aiChargeFrameTimer = 0;
-            }
+
+            // 完了後は同じアクションが続いても再チャージしない
         }
         else
         {
-            if (attackAction != 1) _aiChargeFrameTimer = 0;
-            UpdateAttackFrameAction(attackAction, autoSlowToggle, ref frameInput);
+            // 通常スキル、または攻撃入力を変更した場合
+            _aiCurrentChargingSkillSlot = 0;
+            _aiChargeElapsedSeconds = 0f;
+            _aiChargeTargetSeconds = 0f;
+            _aiChargeCompleted = false;
+
+            UpdateAttackFrameAction(
+                attackAction,
+                autoSlowToggle,
+                ref frameInput
+            );
         }
 
         playerMove.currentFrameInput = frameInput;
 
-        if (attackAction == 6 && PlayerMove.CanShoot && statusManager != null && !statusManager.isSpellCardActive)
-        {
-            if (playerMove != null && playerMove.ultimateEnergy >= 200f && !statusManager.isOverheated)
-            {
-                statusManager.ActivateSpellCard();
-                if (Unity.MLAgents.Academy.Instance.IsCommunicatorOn) AddReward(0.5f);
-            }
-        }
     }
 
     private void UpdateAttackFrameAction(int attackAction, bool autoSlow, ref PlayerMove.ReplayFrame frame)

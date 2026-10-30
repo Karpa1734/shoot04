@@ -46,14 +46,15 @@ public class SkillManager : MonoBehaviour
 
     // 🧬【汎用チャージマネジメントスロット】：各スロットが現在溜め状態にあるかを追跡
     private bool _isZCharging = false;
-    // =========================================================================
-    // 🌟【新規追加】：コスト生数値および自然回復待機タイマー用のUIアタッチ枠
-    // =========================================================================
+
     [Header("🔧 Cost Debug UI Slots")]
     [Tooltip("コストの現在値と最大値を表示するTMPテキストを登録してください")]
     public TextMeshProUGUI energyNumericText;
     [Tooltip("マナ自然回復が再開するまでの待機硬直タイマーを表示するTMPテキストを登録してください")]
     public TextMeshProUGUI recoveryDelayNumericText;
+
+    private const float BASE_WAIT_SECONDS = 0.5f;
+
     void Start()
     {
         playerMove = GetComponentInParent<PlayerMove>();
@@ -71,15 +72,8 @@ public class SkillManager : MonoBehaviour
             skillData = statusManager.characterData;
         }
 
-        // =========================================================================
-        // 🎯【最核心修正：Start実行順序調停マトリクス】
-        // 💡 理由：PlayerStatusManagerでの最大マナ計算（ApplyCharacterRanks）が終わった直後に、
-        //          SkillManager側からも強制的にマナの初期状態をMAXへ叩き込みます。
-        //          これにより、カウントダウン中からテキストが最小値で取り残されるバグを100%根絶します。
-        // =========================================================================
         if (playerMove != null && skillData != null)
         {
-            // ここで最速で最大マナをインフラ充填
             playerMove.currentEnergy = playerMove.maxEnergy;
 
             if (energyGauge != null) energyGauge.Initialize(playerMove);
@@ -95,18 +89,18 @@ public class SkillManager : MonoBehaviour
 
         ResetAllTimers();
         UpdateAllCooldownUI();
-
-        // ⭕ 順序調整：マナが確実にMAX(100)で固定されたこのタイミングでUIテキストを先行起動！
         UpdateCostNumericText();
     }
 
     void Update()
     {
         if (playerMove == null || skillData == null || statusManager == null) return;
+
         if (!PlayerMove.CanShoot)
         {
             playerMove.currentEnergy = playerMove.maxEnergy;
         }
+
         if (Mathf.Approximately(Time.timeScale, 0f))
         {
             if (_isZCharging)
@@ -131,8 +125,9 @@ public class SkillManager : MonoBehaviour
 
         if (activeEmitter == null) activeEmitter = emitter;
 
-        const float BASE_WAIT_SECONDS = 0.5f;
-
+        // ★ 回復待ちタイマーの更新
+        // 発動直後は _recoveryCooldownTimer を 0.5 秒に持ち上げる
+        // その間は回復させない
         if (activeEmitter != null && activeEmitter.IsAnySkillActive)
         {
             float passiveDelayRate = 1.0f;
@@ -141,26 +136,25 @@ public class SkillManager : MonoBehaviour
                 passiveDelayRate = 0.7f;
             }
 
+            float targetDelay = BASE_WAIT_SECONDS;
             if (statusManager.isSpellCardActive)
             {
-                _recoveryCooldownTimer = (BASE_WAIT_SECONDS * 0.5f) * passiveDelayRate;
+                targetDelay *= 0.5f;
             }
             else if (statusManager.isOverheated)
             {
-                _recoveryCooldownTimer = (BASE_WAIT_SECONDS * 2.0f) * passiveDelayRate;
+                targetDelay *= 2.0f;
             }
-            else
-            {
-                _recoveryCooldownTimer = BASE_WAIT_SECONDS * passiveDelayRate;
-            }
+
+            targetDelay *= passiveDelayRate;
+            _recoveryCooldownTimer = Mathf.Max(_recoveryCooldownTimer, targetDelay);
         }
-        else
+        else if (_recoveryCooldownTimer > 0f)
         {
-            if (_recoveryCooldownTimer > 0f)
-            {
-                _recoveryCooldownTimer -= Time.deltaTime;
-            }
+            _recoveryCooldownTimer -= Time.deltaTime;
         }
+
+        // ★ 回復待ち中は回復しない
         if (_recoveryCooldownTimer <= 0f && PlayerMove.CanShoot)
         {
             float regenMultiplier = 1.0f;
@@ -205,14 +199,11 @@ public class SkillManager : MonoBehaviour
 
         UpdateTimers();
         UpdateAllCooldownUI();
-
-        // 💡【対策の核心】：画面外でのフリーズを防ぐため、ここで一度数値を最新状態に更新しておく
         UpdateCostNumericText();
 
         if (!PlayerMove.CanShoot) return;
         if (hitHandler != null && hitHandler.currentState != PlayerHitHandler.PlayerState.Normal) return;
 
-        // 📊【安全圏】：ここから下で初めて各入力を評価するため、カウントダウン中の暴発リスクが完全に0になります。
         bool zPressed = false;
         bool xPressed = false;
         bool cPressed = false;
@@ -230,8 +221,6 @@ public class SkillManager : MonoBehaviour
             cPressed = input.shotV ? false : input.shotC;
             vPressed = input.shotV;
             exPressed = input.ultimate;
-
-            // 🎯 領域展開の自動判定（CanShootの二重チェックで絶対安全化）
             vjtPressed = (agent._useAutoEvadeAI && input.ultimate &&
                           playerMove.ultimateEnergy >= 200f && !statusManager.isSpellCardActive);
         }
@@ -274,20 +263,17 @@ public class SkillManager : MonoBehaviour
             }
         }
 
-
-        // 🔮 領域展開の発動執行（※ ストーリーモード中は自機の領域展開を禁止）
         if (vjtPressed && !GameModeManager.IsStoryMode)
         {
             Debug.Log($"<color=orange>🔮 [VJT INPUT SUCCESS] Player {playerMove.playerId} の領域入力が完全成立！</color>");
             statusManager.ActivateSpellCard();
             return;
         }
-        // 👑 超必殺技の発動執行
+
         if (exPressed)
         {
             if (statusManager.isSpellCardActive)
             {
-                // 💡 人間プレイヤーは領域展開中であっても、リキャスト（timerEX <= 0f）さえ終わっていればいつでも自由に強化版EXを使用可能！
                 if (timerEX <= 0f)
                 {
                     playerMove.ultimateEnergy = 0f;
@@ -320,16 +306,13 @@ public class SkillManager : MonoBehaviour
 
         UpdateCostNumericText();
     }
-    // =========================================================================
-    // 🌟【新設マトリクス】：コスト数値の整数化 ✕ Regen時完全非表示 ✕ 初期同期インフラ
-    // =========================================================================
+
     private void UpdateCostNumericText()
     {
         if (playerMove == null) return;
 
         if (energyNumericText != null)
         {
-            // 💡 修正：:F1（小数点表示）を廃止し、(int)へキャストして「完全な整数」として描写
             int currentEnergyInt = (int)playerMove.currentEnergy;
             int maxEnergyInt = (int)playerMove.maxEnergy;
             energyNumericText.text = $"{currentEnergyInt} / {maxEnergyInt}";
@@ -337,15 +320,13 @@ public class SkillManager : MonoBehaviour
 
         if (recoveryDelayNumericText != null)
         {
-            // 💡 自然回復がロックされている（タイマー稼働中）間だけ秒数を表示
             if (_recoveryCooldownTimer > 0f)
             {
                 recoveryDelayNumericText.text = $"{_recoveryCooldownTimer:F1}s";
-                recoveryDelayNumericText.color = new Color(1f, 1f, 1f); // 白色
+                recoveryDelayNumericText.color = new Color(1f, 1f, 1f);
             }
             else
             {
-                // 💡 ご指定：Regen状態（タイマーが0以下）の時は、文字を非表示（空文字）にする
                 recoveryDelayNumericText.text = "";
             }
         }
@@ -354,27 +335,21 @@ public class SkillManager : MonoBehaviour
     private void HandleSkillInput(bool isPressed, ref float timer, PlayerSkillData.SkillSettings settings, bool isVjtActive, PlayerDanmakuEmitter activeEmitter)
     {
         bool isCostAllowed = (playerMove.currentEnergy >= settings.cost);
-
-        // 🛡️ エミッター側へ「このスキルを今撃っていいか？」を直接問い合わせる（個別フラグもここで評価されます）
         bool isEmitterReady = (activeEmitter != null && activeEmitter.CanFire(settings));
 
         if (settings.isChargeSkill)
         {
-            // 💡 A. チャージ開始（最初の押し込みフレーム）
             if (isPressed && timer <= 0 && isCostAllowed && isEmitterReady && !_isZCharging)
             {
                 _isZCharging = true;
-                _recoveryDelayTimer = 0f;
+                SetRecoveryDelay(BASE_WAIT_SECONDS);   // ★ ここが重要
                 activeEmitter.Fire(settings);
-
             }
 
-            // 💡 B. チャージ解放（ボタンを離して、実際に発射が確定した瞬間）
             if (!isPressed && _isZCharging)
             {
                 _isZCharging = false;
 
-                // 🎯 チャージスキルは解放時にコストを消費
                 if (playerMove.currentEnergy < settings.cost) return;
                 playerMove.currentEnergy -= settings.cost;
 
@@ -399,10 +374,9 @@ public class SkillManager : MonoBehaviour
         }
         else
         {
-            // 🔄 通常スキル：isEmitterReady が true の時のみ Fire() を呼ぶ（コストは emitter 側で安全に精算されます）
             if (isPressed && timer <= 0 && isCostAllowed && isEmitterReady)
             {
-                _recoveryDelayTimer = 0f;
+                SetRecoveryDelay(BASE_WAIT_SECONDS);  // ★ ここが重要
                 activeEmitter.Fire(settings);
 
                 float cooldownMultiplier = statusManager.isOverheated ? 1.5f : 1.0f;
@@ -410,6 +384,15 @@ public class SkillManager : MonoBehaviour
             }
         }
     }
+
+    private void SetRecoveryDelay(float delaySeconds)
+    {
+        if (_recoveryCooldownTimer < delaySeconds)
+        {
+            _recoveryCooldownTimer = delaySeconds;
+        }
+    }
+
     private void UpdateTimers()
     {
         float dtMultiplier = 1.0f;
@@ -451,6 +434,7 @@ public class SkillManager : MonoBehaviour
             playerMove.currentEnergy = playerMove.maxEnergy;
         }
         _recoveryDelayTimer = 0f;
+        _recoveryCooldownTimer = 0f;
         UpdateAllCooldownUI();
     }
 }

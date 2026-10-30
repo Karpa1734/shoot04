@@ -61,7 +61,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.2
     delay: 5
     cost: 40
-    ultimateGain: 4
+    ultimateGain: 15
     aiPriorityWeight: 0
   skillX:
     skillName: "\u72C2\u6C17\u306E\u7344\u708E"
@@ -82,7 +82,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0.5
     delay: 10
     cost: 20
-    ultimateGain: 8
+    ultimateGain: 30
     aiPriorityWeight: 0
   skillC:
     skillName: "\u5927\u5E63\u30D6\u30FC\u30E1\u30E9\u30F3"
@@ -103,7 +103,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0
     delay: 0
     cost: 50
-    ultimateGain: 10
+    ultimateGain: 50
     aiPriorityWeight: 0
   skillV:
     skillName: "\u795E\u79D8\u7070\u71FC"
@@ -124,7 +124,7 @@ MonoBehaviour:
     moveSpeedMultiplier: 0
     delay: 30
     cost: 60
-    ultimateGain: 10
+    ultimateGain: 50
     aiPriorityWeight: 0
   skillEX:
     skillName: "\u5922\u5E7B\u795E\u73E0"
