@@ -153,14 +153,19 @@ public class PlayerHitHandler : MonoBehaviour
             }
         }
 
-        // 【音響条件3】：スペルカード（VJT）が被弾ダメージによって破砕終了した瞬間は、被弾音を100%カットして早期リターン
-        if (willSpellCardEnd)
-        {
-            return;
-        }
+		bool isStoryBossSpellBreak =
+			willSpellCardEnd &&
+			GameModeManager.IsStoryMode &&
+			myStatusManager != null &&
+			myStatusManager.playerId == 2;
 
-        // VJTバリア持続中の通常ガード音（アーマー耐久音）
-        if (myStatusManager != null && myStatusManager.isSpellCardActive)
+		// 通常のVJT破壊時の早期終了は維持。
+		// ストーリーボスのスペル破壊だけは撃破演出へ進める。
+		if (willSpellCardEnd && !isStoryBossSpellBreak) {
+			return;
+		}
+		// VJTバリア持続中の通常ガード音（アーマー耐久音）
+		if (myStatusManager != null && myStatusManager.isSpellCardActive)
         {
             if (SEManager.Instance != null)
             {
@@ -315,22 +320,26 @@ public class PlayerHitHandler : MonoBehaviour
         if (MatchTimerUI.Instance != null) MatchTimerUI.Instance.StopTimer();
         Time.timeScale = 0.3f; // 🌟スローモーション開始
 
-        // =========================================================================
-        // 🌟【新規追加】：決着の瞬間に、展開されているVJT領域を強制終了（通常背景へ復帰）
-        // =========================================================================
-        // 画面内の全プレイヤー（1P, 2P両方）のStatusManagerに対して、領域終了を即座に命令
-        foreach (var p in PlayerMove.AllPlayers)
-        {
-            if (p == null) continue;
-            PlayerStatusManager status = p.GetComponent<PlayerStatusManager>();
-            if (status != null && status.isSpellCardActive)
-            {
-                // falseを渡すことで、自然消滅と同じ扱いで安全に魔法陣・バリア・専用2D背景をパージします
-                status.DeactivateSpellCard(false);
-            }
-        }
+		// =========================================================================
+		// 🌟【新規追加】：決着の瞬間に、展開されているVJT領域を強制終了（通常背景へ復帰）
+		// =========================================================================
+		// 画面内の全プレイヤー（1P, 2P両方）のStatusManagerに対して、領域終了を即座に命令
+		foreach (var p in PlayerMove.AllPlayers) {
+			if (p == null) continue;
 
-        PlayerMove.CanInput = true;
+			PlayerStatusManager status = p.GetComponent<PlayerStatusManager>();
+			if (status == null || !status.isSpellCardActive)
+				continue;
+
+			// ストーリーモードでは、プレイヤーが被弾してもボスのスペルを維持する
+			bool isStoryBoss = GameModeManager.IsStoryMode && status.playerId == 2;
+			if (isStoryBoss)
+				continue;
+
+			status.DeactivateSpellCard(false);
+		}
+
+		PlayerMove.CanInput = true;
         PlayerMove.CanShoot = false;
 
         // 💡 タイムアップによって外部（EvaluateTimeUpVictory）から呼ばれた場合は、

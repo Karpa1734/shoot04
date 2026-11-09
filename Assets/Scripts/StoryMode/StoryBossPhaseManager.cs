@@ -158,77 +158,35 @@ public class StoryBossPhaseManager : MonoBehaviour
         int remainingPhasesAsLives = _activePhaseList.Count - index - 1;
         _statusManager.life = Mathf.Max(0, remainingPhasesAsLives);
 
-        if (currentPhase.phaseType == StoryRouteData.BossPhaseData.PhaseType.NormalAI)
-        {
-            Debug.Log($"<color=cyan>⚔️【Story Boss】フェーズ {index + 1}/{_activePhaseList.Count}: 通常AI戦 開始</color>");
-            if (_aiAgent != null) _aiAgent._useAutoEvadeAI = true;
+		if (currentPhase.phaseType == StoryRouteData.BossPhaseData.PhaseType.NormalAI) {
+			if (_aiAgent != null)
+				_aiAgent._useAutoEvadeAI = true;
 
-            _statusManager.currentHP = currentPhase.normalPhaseHP;
-            _statusManager.maxHP = currentPhase.normalPhaseHP;
-            _statusManager.UpdateUI();
+			_statusManager.isSpellCardActive = false;
+			_statusManager.currentHP = currentPhase.normalPhaseHP;
+			_statusManager.maxHP = currentPhase.normalPhaseHP;
+			_statusManager.UpdateUI();
 
-            // 🎯 修正：MatchTimerUI.defaultTimeLimit の代わりに直接 99f などを指定するか、ResetRoundTimerを使用
-            if (MatchTimerUI.Instance != null)
-            {
-                MatchTimerUI.Instance.ResetRoundTimer(99f); // 通常の制限時間（99秒）にリセットして再開
-                MatchTimerUI.Instance.ResumeTimer();
-            }
-        }
-        // ---------------------------------------------------------------------
-        // 🟦 2. 通常プログラム攻撃
-        // ---------------------------------------------------------------------
-        else if (currentPhase.phaseType == StoryRouteData.BossPhaseData.PhaseType.NormalProgram)
-        {
-            Debug.Log($"<color=blue>⚔️【Story Boss】フェーズ {index + 1}/{_activePhaseList.Count}: プログラム通常攻撃 開始</color>");
-            if (_aiAgent != null) _aiAgent._useAutoEvadeAI = false;
+			// NormalAttackPattern は起動しない。
+			// 通常モードと同じAIに操作させる。
+		} else if (currentPhase.phaseType == StoryRouteData.BossPhaseData.PhaseType.SpellCard) {
+			if (_aiAgent != null)
+				_aiAgent._useAutoEvadeAI = false;
 
-            _statusManager.currentHP = currentPhase.normalPhaseHP;
-            _statusManager.maxHP = currentPhase.normalPhaseHP;
-            _statusManager.UpdateUI();
+			yield return new WaitForSeconds(1.0f);
 
-            if (currentPhase.normalPatternPrefab != null)
-            {
-                _currentActiveNormalInstance = Instantiate(currentPhase.normalPatternPrefab, transform);
-                _currentActiveNormalInstance.Initialize(_statusManager);
-                StartCoroutine(_currentActiveNormalInstance.ExecutePatternRoutine());
-            }
+			// 先にスペル状態・HP・UIをセットしてからパターンを開始する
+			SetupSpellCardUIAndHP(currentPhase);
 
-            // 🎯 修正
-            if (MatchTimerUI.Instance != null)
-            {
-                MatchTimerUI.Instance.ResetRoundTimer(99f);
-                MatchTimerUI.Instance.ResumeTimer();
-            }
-        }
-        // ---------------------------------------------------------------------
-        // 🔮 3. スペルカード攻撃
-        // ---------------------------------------------------------------------
-        else if (currentPhase.phaseType == StoryRouteData.BossPhaseData.PhaseType.SpellCard)
-        {
-            Debug.Log($"<color=magenta>🔮【Story Boss】フェーズ {index + 1}/{_activePhaseList.Count}: スペルカード展開準備... [{currentPhase.spellName}]</color>");
-            if (_aiAgent != null) _aiAgent._useAutoEvadeAI = false;
+			if (currentPhase.spellPatternPrefab != null) {
+				_currentActiveSpellInstance =
+					Instantiate(currentPhase.spellPatternPrefab, transform);
 
-            yield return new WaitForSeconds(1.0f);
-
-            Debug.Log($"<color=magenta>🔮【Story Boss】スペルカード本番展開！ [{currentPhase.spellName}]</color>");
-
-            if (currentPhase.spellPatternPrefab != null)
-            {
-                _currentActiveSpellInstance = Instantiate(currentPhase.spellPatternPrefab, transform);
-                _currentActiveSpellInstance.Initialize(_statusManager);
-                StartCoroutine(_currentActiveSpellInstance.ExecutePatternRoutine());
-            }
-
-            SetupSpellCardUIAndHP(currentPhase);
-
-            // 🎯 修正：スペルカード固有の制限時間（currentPhase.timeLimit）をメインタイマーにセットして走らせる
-            if (MatchTimerUI.Instance != null)
-            {
-                MatchTimerUI.Instance.ResetRoundTimer(currentPhase.timeLimit);
-                MatchTimerUI.Instance.ResumeTimer();
-            }
-        }
-    }
+				_currentActiveSpellInstance.Initialize(_statusManager);
+				StartCoroutine(_currentActiveSpellInstance.ExecutePatternRoutine());
+			}
+		}
+	}
 
     private void SetupSpellCardUIAndHP(StoryRouteData.BossPhaseData phase)
     {

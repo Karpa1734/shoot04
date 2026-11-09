@@ -1567,20 +1567,45 @@ public class PlayerStatusManager : MonoBehaviour
             spellHP -= amount;
             UpdateUI();
 
-            if (spellHP <= 0)
-            {
-                spellHP = 0;
-                bool isStoryBossSpell = GameModeManager.IsStoryMode && playerId == 2;
-                DeactivateSpellCard(true);
+			if (spellHP <= 0) {
+				spellHP = 0f;
 
-                if (isStoryBossSpell)
-                {
-                    return true;
-                }
-                return false;
-            }
-            return false;
+				bool isStoryBossSpell =
+					GameModeManager.IsStoryMode && playerId == 2;
+
+				StoryBossPhaseManager phaseManager = isStoryBossSpell
+					? GetComponent<StoryBossPhaseManager>()
+					: null;
+
+				// 進行前に判定する。falseなら現在のスペルが最後。
+				bool isLastStorySpell =
+					isStoryBossSpell &&
+					phaseManager != null &&
+					!phaseManager.HasRemainingPhases();
+
+				// ストーリーボスは被弾無敵を付けず、撃破演出へ進める
+				DeactivateSpellCard(!isStoryBossSpell);
+
+				if (isStoryBossSpell) {
+					if (isLastStorySpell) {
+						currentHP = 0f;
+						UpdateUI();
+					}
+
+					// 中間スペルなら次フェーズへ、最後ならステージクリア処理へ
+					if (phaseManager != null)
+						phaseManager.AdvanceToNextPhase();
+
+					return true;
+				}
+
+				return false;
+			}
+			return false;
         }
+
+
+
 
         // 通常時のHPダメージ処理
         currentHP -= amount;

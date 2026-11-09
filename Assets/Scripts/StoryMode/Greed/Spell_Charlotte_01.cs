@@ -30,98 +30,78 @@ public class Spell_Charlotte_01 : SpellCardPattern
         }
     }
 
-    public override IEnumerator ExecutePatternRoutine()
-    {
-        // ---------------------------------------------------------------------
-        // STEP 1. 初期移動（指定された画面上部の中央定位置へ移動）
-        // ---------------------------------------------------------------------
-        if (bossMove != null)
-        {
-            while (Vector3.Distance(bossMove.transform.position, targetTopPosition) > 0.1f)
-            {
-                bossMove.transform.position = Vector3.MoveTowards(
-                    bossMove.transform.position,
-                    targetTopPosition,
-                    moveSpeed * Time.deltaTime
-                );
-                yield return null;
-            }
-            bossMove.transform.position = targetTopPosition;
-        }
+	public override IEnumerator ExecutePatternRoutine() {
+		Transform bossTransform = bossMove != null
+			? bossMove.transform
+			: bossStatus != null ? bossStatus.transform : transform;
 
-        // 開幕溜め演出（少し間を置く）
-        yield return new WaitForSeconds(0.4f);
+		// スペル開始時の位置を基準にする。固定座標への移動はしない。
+		Vector3 origin = bossTransform.position;
 
-        // ---------------------------------------------------------------------
-        // STEP 2. スペルカードメインループ（撃破されるまで継続）
-        // ---------------------------------------------------------------------
-        float timer = 0f;
-        float baseAngle = 0f;
-        int attackCycle = 0;
+		// 開幕の溜め
+		yield return new WaitForSeconds(0.4f);
 
-        while (true)
-        {
-            // 被弾等により行動不能な場合はループを安全待機
-            PlayerHitHandler myHH = bossStatus != null ? bossStatus.GetComponentInChildren<PlayerHitHandler>() : null;
-            if (!PlayerMove.CanShoot || (myHH != null && myHH.currentState != PlayerHitHandler.PlayerState.Normal))
-            {
-                yield return null;
-                continue;
-            }
+		float timer = 0f;
+		float baseAngle = 0f;
+		int attackCycle = 0;
 
-            timer += Time.deltaTime;
+		PlayerHitHandler hitHandler = bossStatus != null
+			? bossStatus.GetComponentInChildren<PlayerHitHandler>()
+			: null;
 
-            // 💡 A. 左右に優雅にゆらゆら動く（サイン波移動）
-            if (bossMove != null)
-            {
-                float currentX = Mathf.Sin(timer * 1.5f) * 2.5f;
-                bossMove.transform.position = new Vector3(currentX, targetTopPosition.y, 0f);
-            }
+		while (true) {
+			if (!PlayerMove.CanShoot ||
+				(hitHandler != null &&
+				 hitHandler.currentState != PlayerHitHandler.PlayerState.Normal)) {
+				yield return null;
+				continue;
+			}
 
-            // 💡 B. 攻撃フェーズの分岐（全方位旋回 ➔ 自機狙いN-Way）
-            if (_bossExecutor != null && mainBulletData != null)
-            {
-                if (attackCycle % 3 == 0)
-                {
-                    // 🎯 周期A: 角度を少しずつ旋回させながら放つ20方向の全方位弾幕
-                    if (SEManager.Instance != null) SEManager.Instance.Play(SEPath.SHOT1, 0.2f);
+			timer += Time.deltaTime;
 
-                    _bossExecutor.FireRoundShot(
-                        data: mainBulletData,
-                        pos: bossMove.transform.position,
-                        count: 20,
-                        speed: 4.2f,
-                        startAngle: baseAngle,
-                        delay: 0f
-                    );
+			// 開始位置の周辺でゆらゆら動く。最初のフレームに位置が飛ばない。
+			bossTransform.position = origin + new Vector3(
+				Mathf.Sin(timer * 1.5f) * 2.5f,
+				Mathf.Sin(timer * 0.8f) * 0.2f,
+				0f
+			);
 
-                    baseAngle += 9f; // 次の波で回転させる
-                }
-                else
-                {
-                    // 🎯 周期B: 1P（プレイヤー自機）へ向けて放つ5-Way高精度狙撃弾
-                    if (SEManager.Instance != null) SEManager.Instance.Play(SEPath.SHOT2, 0.25f);
+			Vector3 firePosition = bossTransform.position;
 
-                    _bossExecutor.FireAimedNWayShot(
-                        data: aimedBulletData,
-                        pos: bossMove.transform.position,
-                        way: 5,
-                        speed: 5.5f,
-                        wideAngle: 35f,
-                        angleOffset: 0f,
-                        delay: 0f
-                    );
-                }
-            }
+			if (_bossExecutor != null && mainBulletData != null) {
+				if (attackCycle % 3 == 0) {
+					if (SEManager.Instance != null)
+						SEManager.Instance.Play(SEPath.SHOT1, 0.2f);
 
-            attackCycle++;
+					_bossExecutor.FireRoundShot(
+						mainBulletData,
+						firePosition,
+						count: 20,
+						speed: 4.2f,
+						startAngle: baseAngle
+					);
 
-            // 次の発射まで 0.45 秒待機
-            yield return new WaitForSeconds(0.45f);
-        }
-    }
+					baseAngle += 9f;
+				} else {
+					if (SEManager.Instance != null)
+						SEManager.Instance.Play(SEPath.SHOT2, 0.25f);
 
-    public override void OnSpellEnd()
+					_bossExecutor.FireAimedNWayShot(
+						aimedBulletData,
+						firePosition,
+						way: 5,
+						speed: 5.5f,
+						wideAngle: 35f
+					);
+				}
+			}
+
+			attackCycle++;
+			yield return new WaitForSeconds(0.45f);
+		}
+	}
+
+	public override void OnSpellEnd()
     {
         base.OnSpellEnd();
         // 必要に応じてスペルカード終了時のエフェクト等をここに記述
