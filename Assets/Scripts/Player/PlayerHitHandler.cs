@@ -25,14 +25,17 @@ public class PlayerHitHandler : MonoBehaviour
     // 🌟 処理の二重実行を防ぐためのロック用フラグ
     private bool _isHandlingExplosion = false;
     [Header("References")]
-    public GameObject explosionEffectPrefab;
-    public PlayerAnimation playerAnim;
+	public GameObject explosionEffectPrefab_0;
+	public GameObject explosionEffectPrefab;
+	public GameObject explosionEffectPrefab_2;
+	public PlayerAnimation playerAnim;
     public PlayerMove playerMove;
     public GameObject bulletClearPrefab;
 
     [Header("Multiplayer Support")]
     public PlayerStatusManager myStatusManager;
 
+	private bool _isPhaseTransitionInvincible;
     // 🌟【新規管理フラグ】：時間切れによる強制爆発コルーチン呼び出しであるかを判別する
     [HideInInspector] public bool isTriggeredByTimeUp = false;
     [Tooltip("作成したDamagePopupのプレハブを登録してください")]
@@ -76,11 +79,18 @@ public class PlayerHitHandler : MonoBehaviour
         }
     }
 
-    public void OnHit(int damage)
-    {
-        Vector3 hitPos = transform.position;
 
-        if (playerMove.IsInvincible || currentState == PlayerState.Down || currentState == PlayerState.Rebirth) return;
+	public void SetPhaseTransitionInvincible(bool active) {
+		_isPhaseTransitionInvincible = active;
+	}
+
+	public void OnHit(int damage)
+    {
+		if (_isPhaseTransitionInvincible) return;
+
+		Vector3 hitPos = transform.position;
+
+		if (playerMove.IsInvincible || currentState == PlayerState.Down || currentState == PlayerState.Rebirth) return;
 
         if (myStatusManager != null && myStatusManager.isOverheated && !myStatusManager.isSpellCardActive && Time.frameCount == lastProcessedFrame)
         {
@@ -184,28 +194,65 @@ public class PlayerHitHandler : MonoBehaviour
                 isMatchGameOverPreCheck = true;
             }
         }
+		bool isStoryBoss =
+			GameModeManager.IsStoryMode &&
+			myStatusManager != null &&
+			myStatusManager.playerId == 2;
 
-        if (explosionEffectPrefab != null) Instantiate(explosionEffectPrefab, hitPos, Quaternion.identity);
+		if (explosionEffectPrefab != null ) {
+			Instantiate(explosionEffectPrefab, hitPos, Quaternion.identity);
+		}
 
-        // 最後の一発でなければ通常の被弾音を綺麗に再生
-        if (!isMatchGameOverPreCheck)
+		// 最後の一発でなければ通常の被弾音を綺麗に再生
+		if (!isMatchGameOverPreCheck)
         {
             if (SEManager.Instance != null) SEManager.Instance.Play(SEPath.SE_PLAYER_COLLISION, 0.3f);
         }
 
-        if (isDown)
-        {
-            isTriggeredByTimeUp = false;
-            currentState = PlayerState.Hit;
-            StartCoroutine(ExplosionAndStunRoutine());
-        }
-        else
-        {
-            StartCoroutine(DamageStunRoutine());
-        }
-    }
+		if (isDown) {
+			isTriggeredByTimeUp = false;
 
-    IEnumerator DamageStunRoutine()
+			if (IsIntermediateStoryBossPhase()) {
+				HandleIntermediateStoryBossPhaseBreak();
+				return;
+			}
+
+			currentState = PlayerState.Hit;
+			StartCoroutine(ExplosionAndStunRoutine());
+		} else {
+			StartCoroutine(DamageStunRoutine());
+		}
+	}
+	private bool IsIntermediateStoryBossPhase() {
+		if (!GameModeManager.IsStoryMode ||
+			myStatusManager == null ||
+			myStatusManager.playerId != 2) {
+			return false;
+		}
+
+		StoryBossPhaseManager phaseManager =
+			myStatusManager.GetComponent<StoryBossPhaseManager>();
+
+		return phaseManager != null && phaseManager.HasRemainingPhases();
+	}
+
+	private void HandleIntermediateStoryBossPhaseBreak() {
+		StoryBossPhaseManager phaseManager =
+			myStatusManager.GetComponent<StoryBossPhaseManager>();
+
+		// 中間フェーズでは撃破状態にせず、次フェーズへ移る
+		currentState = PlayerState.Normal;
+		_isHandlingExplosion = false;
+
+		if (playerMove != null)
+			playerMove.enabled = true;
+
+		SetPlayerActiveState(true);
+
+		if (phaseManager != null)
+			phaseManager.AdvanceToNextPhase();
+	}
+	IEnumerator DamageStunRoutine()
     {
         currentState = PlayerState.Hit;
 
@@ -319,6 +366,10 @@ public class PlayerHitHandler : MonoBehaviour
 
         if (MatchTimerUI.Instance != null) MatchTimerUI.Instance.StopTimer();
         Time.timeScale = 0.3f; // 🌟スローモーション開始
+		bool isStoryBoss =
+GameModeManager.IsStoryMode &&
+myStatusManager != null &&
+myStatusManager.playerId == 2;
 
 		// =========================================================================
 		// 🌟【新規追加】：決着の瞬間に、展開されているVJT領域を強制終了（通常背景へ復帰）
@@ -331,8 +382,6 @@ public class PlayerHitHandler : MonoBehaviour
 			if (status == null || !status.isSpellCardActive)
 				continue;
 
-			// ストーリーモードでは、プレイヤーが被弾してもボスのスペルを維持する
-			bool isStoryBoss = GameModeManager.IsStoryMode && status.playerId == 2;
 			if (isStoryBoss)
 				continue;
 
@@ -390,7 +439,11 @@ public class PlayerHitHandler : MonoBehaviour
             if (SEManager.Instance != null) SEManager.Instance.Play(SEPath.BOSS_END_END, 0.6f);
         }
 
-        if (explosionEffectPrefab != null) Instantiate(explosionEffectPrefab, hitPos, Quaternion.identity);
+
+		if (!isStoryBoss && explosionEffectPrefab != null) {
+			Instantiate(explosionEffectPrefab, hitPos, Quaternion.identity);
+		}
+
 
         foreach (var p in PlayerMove.AllPlayers)
         {
@@ -411,34 +464,69 @@ public class PlayerHitHandler : MonoBehaviour
 
             bool isHumanPlayer = (myStatusManager != null && myStatusManager.playerId == 1);
 
-            if (isHumanPlayer)
-            {
-                // =========================================================================
-                // 🔷 1. 自機（1P）がやられた時：自機のみ全快 ➔ カウントダウン後再開（ボスHPそのまま）
-                // =========================================================================
-                yield return new WaitForSecondsRealtime(2.0f);
-                Time.timeScale = 1.0f;
-                yield return new WaitForSeconds(1.0f);
+			if (isHumanPlayer) {
+				// 最後のライフを失った場合は復活させず、VSモード同様に撃墜扱いにする
+				if (isMatchGameOver) {
+					PlayerMove.CanShoot = false;
+					PlayerMove.CanInput = false;
+					currentState = PlayerState.Down;
 
-                if (myStatusManager != null) yield return StartCoroutine(myStatusManager.GradualHealthRecovery(1.0f));
+					// VSモード同様、エフェクトを再生して自機を非表示にする
+					SetPlayerActiveState(false);
 
-                currentState = PlayerState.Normal;
-                if (playerMove != null) playerMove.enabled = true;
+					_isHandlingExplosion = false;
+					isTriggeredByTimeUp = false;
+					yield break;
+				}
 
-                playerMove.SetInvincible(invincibilityTime);
 
-                PlayerMove.CanShoot = false;
-                if (GameStartCountdown.Instance != null)
-                {
-                    GameStartCountdown.Instance.StartCountdown(); // 🎯 カウントダウンあり！
-                }
-                else
-                {
-                    PlayerMove.CanShoot = true;
-                    if (MatchTimerUI.Instance != null) MatchTimerUI.Instance.ResumeTimer();
-                }
-            }
-            else
+				StoryBossPhaseManager bossPhaseManager = null;
+
+				if (playerMove != null && playerMove.Opponent != null) {
+					bossPhaseManager =
+						playerMove.Opponent.GetComponent<StoryBossPhaseManager>();
+				}
+
+				// 自機撃墜時に現在のスペルを終了
+				if (bossPhaseManager != null)
+					bossPhaseManager.EndCurrentSpellForPlayerDefeat();
+
+				yield return new WaitForSecondsRealtime(2.0f);
+				Time.timeScale = 1.0f;
+				yield return new WaitForSeconds(1.0f);
+
+				if (myStatusManager != null)
+					yield return StartCoroutine(
+						myStatusManager.GradualHealthRecovery(1.0f));
+
+				currentState = PlayerState.Normal;
+
+				if (playerMove != null) {
+					playerMove.enabled = true;
+					playerMove.SetInvincible(invincibilityTime);
+				}
+
+				PlayerMove.CanShoot = false;
+
+				if (GameStartCountdown.Instance != null) {
+					GameStartCountdown.Instance.StartCountdown();
+
+					// CountdownRoutine が試合開始時に CanShoot を true にするのを待つ。
+					// GameStartCountdown 自体の変更やイベント追加は不要。
+					yield return new WaitUntil(() => PlayerMove.CanShoot);
+				} else {
+					PlayerMove.CanShoot = true;
+
+					if (MatchTimerUI.Instance != null)
+						MatchTimerUI.Instance.ResumeTimer();
+				}
+
+				// 試合開始直後に、現在フェーズのスペルを即時再発動
+				if (bossPhaseManager != null) {
+					yield return StartCoroutine(
+						bossPhaseManager.RestartCurrentSpellAfterPlayerRebirth());
+				}
+			} else
             {
                 // =========================================================================
                 // 🔶 2. ストーリーボスの被弾・バリア破壊時の演出
@@ -476,28 +564,67 @@ public class PlayerHitHandler : MonoBehaviour
                     SetPlayerActiveState(true);
 
                     yield break;
-                }
-                else
-                {
-                    // 💥 最終段階（真の最終撃破）時：VSモード同様に爆発して姿を消す
-                    PlayerMove.CanShoot = false;
-                    PlayerMove.CanInput = false;
+                } else {
+					// 💥 最終段階（真の最終撃破）
+					PlayerMove.CanShoot = false;
+					PlayerMove.CanInput = false;
 
-                    if (explosionEffectPrefab != null)
-                    {
-                        Instantiate(explosionEffectPrefab, hitPos, Quaternion.identity);
-                    }
+					Transform target = playerMove != null
+						? playerMove.transform
+						: transform.parent;
 
-                    SetPlayerActiveState(false);
+					Vector3 startPosition = target != null ? target.position : hitPos;
+					Vector3 endPosition = startPosition;
 
-                    yield return new WaitForSecondsRealtime(0.8f);
+					if (target != null) {
+						Vector2 direction = Random.insideUnitCircle.normalized;
+						float distance = 0.4f;
+						endPosition = startPosition + new Vector3(
+							direction.x * distance,
+							direction.y * distance,
+							0f);
+					}
 
-                    _isHandlingExplosion = false;
-                    currentState = PlayerState.Normal;
-                    isTriggeredByTimeUp = false;
-                    yield break;
-                }
-            }
+					// 連続エフェクト中だけ、選んだ一方向へ重みをつけて移動
+					for (int i = 0; i < 30; i++) {
+						float t = (i + 1f) / 30f;
+						float easedT = Mathf.SmoothStep(0f, 1f, t);
+
+						if (target != null)
+							target.position = Vector3.Lerp(startPosition, endPosition, easedT);
+
+						Vector3 effectPosition = target != null ? target.position : hitPos;
+
+						if (explosionEffectPrefab_0 != null)
+							Instantiate(explosionEffectPrefab_0, effectPosition, Quaternion.identity);
+
+						yield return null;
+						yield return null;
+					}
+
+					// 移動を止めてから最後のエフェクトを出す
+					if (target != null)
+						target.position = endPosition;
+
+					yield return new WaitForSecondsRealtime(0.1f);
+
+					Vector3 finalEffectPosition = target != null ? target.position : hitPos;
+
+					if (SEManager.Instance != null) SEManager.Instance.Play(SEPath.BOSS_END_END, 0.6f);
+					if (explosionEffectPrefab_2 != null)
+						Instantiate(explosionEffectPrefab_2, finalEffectPosition, Quaternion.identity);
+
+					yield return new WaitForSecondsRealtime(0.03f);
+					SetPlayerActiveState(false);
+
+					yield return new WaitForSecondsRealtime(0.8f);
+
+					_isHandlingExplosion = false;
+					currentState = PlayerState.Normal;
+					isTriggeredByTimeUp = false;
+					yield break;
+				}
+			}
             _isHandlingExplosion = false;
             yield break;
         }
@@ -518,9 +645,7 @@ public class PlayerHitHandler : MonoBehaviour
             _isHandlingExplosion = false;
         }
     }
-    
-
-    public IEnumerator TriggerDrawSequence()
+	public IEnumerator TriggerDrawSequence()
     {
         if (myStatusManager != null && myStatusManager.countdownText != null)
         {
@@ -618,13 +743,15 @@ public class PlayerHitHandler : MonoBehaviour
     }
     public void OnHitIgnoreInvincibility(int damage)
     {
-        Vector3 hitPos = transform.position;
+		if (_isPhaseTransitionInvincible) return;
 
-        // 🌟【修正の核心】：
-        // すでに完全に「ダウン状態（Down）」でやられている最中なら無視しますが、
-        // 「まだダウン演出（ExplosionAndStunRoutine）が始まっておらず、HPが0になったまさにその瞬間」の削り弾によるトドメは
-        // しっかり受け付けるように条件を緩和します！
-        if (currentState == PlayerState.Down || currentState == PlayerState.Rebirth) return;
+		Vector3 hitPos = transform.position;
+
+		// 🌟【修正の核心】：
+		// すでに完全に「ダウン状態（Down）」でやられている最中なら無視しますが、
+		// 「まだダウン演出（ExplosionAndStunRoutine）が始まっておらず、HPが0になったまさにその瞬間」の削り弾によるトドメは
+		// しっかり受け付けるように条件を緩和します！
+		if (currentState == PlayerState.Down || currentState == PlayerState.Rebirth) return;
 
         bool isDown = false;
         bool isSpellActive = (myStatusManager != null && myStatusManager.isSpellCardActive);
@@ -676,28 +803,38 @@ public class PlayerHitHandler : MonoBehaviour
             if (SEManager.Instance != null) SEManager.Instance.Play(SEPath.SE_DAMAGE00, 0.5f);
             return;
         }
+		if (isDown) {
+			if (IsIntermediateStoryBossPhase()) {
+				HandleIntermediateStoryBossPhaseBreak();
+				return;
+			}
 
-        if (isDown)
-        {
-            if (explosionEffectPrefab != null) Instantiate(explosionEffectPrefab, hitPos, Quaternion.identity);
-            if (SEManager.Instance != null) SEManager.Instance.Play(SEPath.SE_PLAYER_COLLISION, 0.5f);
+			if (explosionEffectPrefab != null)
+				Instantiate(explosionEffectPrefab, hitPos, Quaternion.identity);
 
-            isTriggeredByTimeUp = false;
-            currentState = PlayerState.Down;
+			if (SEManager.Instance != null)
+				SEManager.Instance.Play(SEPath.SE_PLAYER_COLLISION, 0.5f);
 
-            if (playerMove != null)
-            {
-                System.Reflection.FieldInfo invTimeField = typeof(PlayerMove).GetField("invincibleTimer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                if (invTimeField != null) invTimeField.SetValue(playerMove, 0f);
-            }
+			isTriggeredByTimeUp = false;
+			currentState = PlayerState.Down;
 
-            StartCoroutine(ExplosionAndStunRoutine());
-        }
-        else
-        {
-            StartCoroutine(DamageStunRoutine());
-        }
-    }
+			if (playerMove != null) {
+				System.Reflection.FieldInfo invTimeField =
+					typeof(PlayerMove).GetField(
+						"invincibleTimer",
+						System.Reflection.BindingFlags.NonPublic |
+						System.Reflection.BindingFlags.Public |
+						System.Reflection.BindingFlags.Instance);
+
+				if (invTimeField != null)
+					invTimeField.SetValue(playerMove, 0f);
+			}
+
+			StartCoroutine(ExplosionAndStunRoutine());
+		} else {
+			StartCoroutine(DamageStunRoutine());
+		}
+	}
     // =========================================================================
     // 🌟【同一シーン連動型リセットインフラ】：槍EX等によるデータ残存・チカチカを100%パージ
     // =========================================================================

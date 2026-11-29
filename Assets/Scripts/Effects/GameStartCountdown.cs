@@ -21,27 +21,31 @@ public class GameStartCountdown : MonoBehaviour
         StartCountdown();
     }
 
-    public void StartCountdown()
-    {
-        if (UnityEngine.Object.FindAnyObjectByType<DanmakuAgent>() != null && Unity.MLAgents.Academy.Instance.IsCommunicatorOn)
-        {
-            PlayerMove.CanInput = true;
-            PlayerMove.CanShoot = true;
-            if (MatchTimerUI.Instance != null)
-            {
-                MatchTimerUI.Instance.ResetRoundTimer(99f);
-                MatchTimerUI.Instance.StartMatchTimer(); // 🌟 学習モード時は即座にタイマー開始
-            }
-            return;
-        }
+	public bool IsGoDisplayed { get; private set; }
 
-        // 動作中のコルーチンを全て止めてから開始
-        StopAllCoroutines();
-        StartCoroutine(CountdownRoutine());
-        StartCoroutine(ConstantClearRoutine());
-    }
+	public void StartCountdown() {
+		IsGoDisplayed = false;
 
-    IEnumerator CountdownRoutine()
+		if (UnityEngine.Object.FindAnyObjectByType<DanmakuAgent>() != null &&
+			Unity.MLAgents.Academy.Instance.IsCommunicatorOn) {
+			PlayerMove.CanInput = true;
+			PlayerMove.CanShoot = true;
+
+			if (MatchTimerUI.Instance != null) {
+				MatchTimerUI.Instance.ResetRoundTimer(99f);
+				MatchTimerUI.Instance.StartMatchTimer();
+			}
+
+			// 学習モードではカウントダウンを省略するため、即時開始扱い
+			IsGoDisplayed = true;
+			return;
+		}
+
+		StopAllCoroutines();
+		StartCoroutine(CountdownRoutine());
+		StartCoroutine(ConstantClearRoutine());
+	}
+	IEnumerator CountdownRoutine()
     {
         PlayerMove.CanInput = true;
         PlayerMove.CanShoot = false;
@@ -61,24 +65,25 @@ public class GameStartCountdown : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-        yield return StartCoroutine(AnimateText("3"));
-        yield return StartCoroutine(AnimateText("2"));
-        yield return StartCoroutine(AnimateText("1"));
+		yield return StartCoroutine(AnimateText("3"));
+		yield return StartCoroutine(AnimateText("2"));
+		yield return StartCoroutine(AnimateText("1"));
 
-        // ★ 修正：ここで解禁。移動とショットの両方を許可する
-        PlayerMove.CanInput = true;
-        PlayerMove.CanShoot = true;
+		PlayerMove.CanInput = true;
+		PlayerMove.CanShoot = true;
 
-        // 🌟【最重要】：カウントダウンが明け、「Go Shoot !!」の文字が出てバトルが始まったこの瞬間にタイマーを起動！
-        if (MatchTimerUI.Instance != null)
-        {
-            MatchTimerUI.Instance.StartMatchTimer();
-        }
+		if (MatchTimerUI.Instance != null) {
+			MatchTimerUI.Instance.StartMatchTimer();
+		}
 
-        yield return StartCoroutine(AnimateText("Go Shoot !!", 1.5f));
+		// GO表示開始と同時に、スペル再開側へ通知
+		countdownText.text = "Go Shoot !!";
+		IsGoDisplayed = true;
 
-        countdownText.gameObject.SetActive(false);
-    }
+		yield return StartCoroutine(AnimateText("Go Shoot !!", 1.5f));
+
+		countdownText.gameObject.SetActive(false);
+	}
     // ★ 追加：ショット禁止期間中に弾幕を掃除し続ける
     private IEnumerator ConstantClearRoutine()
     {

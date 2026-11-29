@@ -31,3 +31,10 @@ MonoBehaviour:
       spellHP: 2000
       timeLimit: 99
       spellPatternPrefab: {fileID: 6511734711024519698, guid: 238c22b2267671d49aaf857f60461da9, type: 3}
+    - phaseType: 2
+      normalPhaseHP: 30
+      normalPatternPrefab: {fileID: 0}
+      spellName: "\u767D\u7B26\u300C\u30C6\u30F3\u30D7\u30EC\u30FC\u30C8\uFF12\u300D"
+      spellHP: 2000
+      timeLimit: 99
+      spellPatternPrefab: {fileID: 6511734711024519698, guid: 6fcd0a74e098cf449bae571d1be0942a, type: 3}

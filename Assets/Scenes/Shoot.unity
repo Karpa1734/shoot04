@@ -6907,7 +6907,9 @@ MonoBehaviour:
   downTime: 1
   stunTime: 2
   maxHitsPerFrame: 2
-  explosionEffectPrefab: {fileID: 929855270756853021, guid: c823dad6bca2590478a8e1965bc1b395, type: 3}
+  explosionEffectPrefab_0: {fileID: 929855270756853021, guid: 8c30e014cdae74a4695013dd350e3b5d, type: 3}
+  explosionEffectPrefab: {fileID: 929855270756853021, guid: e18c19421ce27af4b9ffd5c011eb1120, type: 3}
+  explosionEffectPrefab_2: {fileID: 929855270756853021, guid: c823dad6bca2590478a8e1965bc1b395, type: 3}
   playerAnim: {fileID: 0}
   playerMove: {fileID: 695556678}
   bulletClearPrefab: {fileID: 6575740104421894055, guid: f24413bf391b54e41a2768d690b51a76, type: 3}
@@ -19309,7 +19311,9 @@ MonoBehaviour:
   downTime: 1
   stunTime: 2
   maxHitsPerFrame: 2
-  explosionEffectPrefab: {fileID: 929855270756853021, guid: c823dad6bca2590478a8e1965bc1b395, type: 3}
+  explosionEffectPrefab_0: {fileID: 929855270756853021, guid: 8c30e014cdae74a4695013dd350e3b5d, type: 3}
+  explosionEffectPrefab: {fileID: 929855270756853021, guid: e18c19421ce27af4b9ffd5c011eb1120, type: 3}
+  explosionEffectPrefab_2: {fileID: 929855270756853021, guid: c823dad6bca2590478a8e1965bc1b395, type: 3}
   playerAnim: {fileID: 0}
   playerMove: {fileID: 1872656870}
   bulletClearPrefab: {fileID: 6575740104421894055, guid: f24413bf391b54e41a2768d690b51a76, type: 3}

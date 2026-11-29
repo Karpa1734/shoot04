@@ -29,17 +29,31 @@ public class Spell_Charlotte_01 : SpellCardPattern
             aimedBulletData = mainBulletData;
         }
     }
+	public float prepareMoveDuration = 1.5f;
+
 	public override IEnumerator PrepareRoutine() {
 		Transform bossTransform = bossMove != null
 			? bossMove.transform
 			: bossStatus != null ? bossStatus.transform : transform;
 
-		while (Vector3.Distance(bossTransform.position, targetTopPosition) > 0.05f) {
-			bossTransform.position = Vector3.MoveTowards(
-				bossTransform.position,
-				targetTopPosition,
-				moveSpeed * Time.deltaTime
-			);
+		Vector3 startPosition = bossTransform.position;
+		float duration = Mathf.Max(0f, prepareMoveDuration);
+
+		if (duration <= 0f) {
+			bossTransform.position = targetTopPosition;
+			yield break;
+		}
+
+		float elapsed = 0f;
+
+		while (elapsed < duration) {
+			elapsed += Time.unscaledDeltaTime;
+
+			float t = Mathf.Clamp01(elapsed / duration);
+			float easedT = Mathf.SmoothStep(0f, 1f, t);
+
+			bossTransform.position =
+				Vector3.Lerp(startPosition, targetTopPosition, easedT);
 
 			yield return null;
 		}
@@ -75,19 +89,11 @@ public class Spell_Charlotte_01 : SpellCardPattern
 
 			timer += Time.deltaTime;
 
-			bossTransform.position = origin + new Vector3(
-				Mathf.Sin(timer * 1.5f) * 2.5f,
-				Mathf.Sin(timer * 0.8f) * 0.2f,
-				0f
-			);
 
 			Vector3 firePosition = bossTransform.position;
 
 			if (_bossExecutor != null && mainBulletData != null) {
 				if (attackCycle % 3 == 0) {
-					if (SEManager.Instance != null)
-						SEManager.Instance.Play(SEPath.SHOT1, 0.2f);
-
 					_bossExecutor.FireRoundShot(
 						mainBulletData,
 						firePosition,
@@ -98,9 +104,6 @@ public class Spell_Charlotte_01 : SpellCardPattern
 
 					baseAngle += 9f;
 				} else {
-					if (SEManager.Instance != null)
-						SEManager.Instance.Play(SEPath.SHOT2, 0.25f);
-
 					_bossExecutor.FireAimedNWayShot(
 						aimedBulletData,
 						firePosition,

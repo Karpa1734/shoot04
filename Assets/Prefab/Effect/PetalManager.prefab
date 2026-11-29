@@ -45,5 +45,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   petalPrefab: {fileID: 9184147275149960954, guid: 3ac2943b8f33db34fb519890fa83c78b, type: 3}
-  petalCount: 10
-  explosionForceRange: {x: 4, y: 4}
+  petalCount: 30
+  explosionForceRange: {x: 6, y: 6}

@@ -12,12 +12,17 @@ public class StoryBossPhaseManager : MonoBehaviour
 
     private PlayerStatusManager _statusManager;
     private DanmakuAgent _aiAgent;
-
-    // 現在稼働中のプログラムインスタンス
-    private SpellCardPattern _currentActiveSpellInstance;
+	private int _transitionTargetPhaseIndex = -1;
+	// 現在稼働中のプログラムインスタンス
+	private SpellCardPattern _currentActiveSpellInstance;
     // フェーズ遷移中の重複実行を防ぐための制御用フラグ
     private bool _isTransitioning = false;
-    void Awake()
+	private const float SpellAnnouncementDelay = 2f;
+	private const float BossArrivalTime = 1.5f;
+	private float _phaseTransitionStartedAt;
+	private bool _isSuspendedForPlayerRebirth;
+
+	void Awake()
     {
         _statusManager = GetComponent<PlayerStatusManager>();
         _aiAgent = GetComponent<DanmakuAgent>();
@@ -60,12 +65,67 @@ public class StoryBossPhaseManager : MonoBehaviour
         }
     }
 
-    void Update()
-    {
-        if (!GameModeManager.IsStoryMode || _statusManager == null || _activePhaseList.Count == 0 || _isTransitioning) return;
+	public void EndCurrentSpellForPlayerDefeat() {
+		if (_currentPhaseIndex < 0 ||
+			_currentPhaseIndex >= _activePhaseList.Count ||
+			_activePhaseList[_currentPhaseIndex].phaseType !=
+				StoryRouteData.BossPhaseData.PhaseType.SpellCard) {
+			return;
+		}
 
-        // 🌟 バリアのHP切れ、または【スペルカード自体の制限時間切れ（spellTimer <= 0f）】を監視して次段階へ移行！
-        if (_statusManager.isSpellCardActive)
+		_isSuspendedForPlayerRebirth = true;
+
+		ClearPreviousInstances();
+		ClearAllBullets();
+
+		_statusManager.isSpellCardActive = false;
+		_statusManager.spellHP = 0f;
+		_statusManager.spellMaxHP = 0f;
+		_statusManager.spellTimer = 0f;
+
+		if (_statusManager.spellBarrier != null)
+			_statusManager.spellBarrier.SetBarrierActive(false);
+
+		if (_statusManager.playerCollider != null) {
+			_statusManager.playerCollider.transform.localScale =
+				_statusManager.originalColliderScale;
+		}
+
+		if (VJTSpellBackgroundManager2D.Instance != null) {
+			VJTSpellBackgroundManager2D.Instance.SetSpellBackgroundActive(
+				false,
+				_statusManager.characterData);
+		}
+	}
+
+	public IEnumerator RestartCurrentSpellAfterPlayerRebirth() {
+		if (!_isSuspendedForPlayerRebirth ||
+			_currentPhaseIndex < 0 ||
+			_currentPhaseIndex >= _activePhaseList.Count ||
+			_activePhaseList[_currentPhaseIndex].phaseType !=
+				StoryRouteData.BossPhaseData.PhaseType.SpellCard) {
+			yield break;
+		}
+
+		// フェーズ番号は進めず、移動・宣言待ちを省略して即時再発動
+		yield return StartCoroutine(
+			StartPhaseRoutine(_currentPhaseIndex, skipPrepare: true));
+
+		_isSuspendedForPlayerRebirth = false;
+	}
+
+	void Update()
+    {
+		if (!GameModeManager.IsStoryMode ||
+	 _statusManager == null ||
+	 _activePhaseList.Count == 0 ||
+	 _isTransitioning ||
+	 _isSuspendedForPlayerRebirth) {
+			return;
+		}
+
+		// 🌟 バリアのHP切れ、または【スペルカード自体の制限時間切れ（spellTimer <= 0f）】を監視して次段階へ移行！
+		if (_statusManager.isSpellCardActive)
         {
             if (_statusManager.spellHP <= 0f || _statusManager.spellTimer <= 0f)
             {
@@ -83,26 +143,46 @@ public class StoryBossPhaseManager : MonoBehaviour
         }
     }
 
-    // 外部、および Update から呼ばれる唯一の進行窓口
-    public void AdvanceToNextPhase()
-    {
-        if (_isTransitioning) return;
-        StartCoroutine(TransitionToNextPhaseRoutine());
-    }
+	public void AdvanceToNextPhase() {
+		if (_isTransitioning) return;
+
+		SetPhaseTransitionInvincible(true);
+
+		_transitionTargetPhaseIndex = _currentPhaseIndex + 1;
+		StartCoroutine(TransitionToNextPhaseRoutine());
+	}
 
 	private IEnumerator TransitionToNextPhaseRoutine() {
 		_isTransitioning = true;
 
-		// 旧フェーズの行動・コルーチンを最初に停止
 		ClearPreviousInstances();
-
-		// その後、前フェーズの弾を消す
 		ClearAllBullets();
 
-		_currentPhaseIndex++;
+		_currentPhaseIndex = _transitionTargetPhaseIndex;
+
 		yield return StartCoroutine(StartPhaseRoutine(_currentPhaseIndex));
 
+		SetPhaseTransitionInvincible(false);
+
+		_transitionTargetPhaseIndex = -1;
 		_isTransitioning = false;
+	}
+
+	private void SetPhaseTransitionInvincible(bool active) {
+		PlayerHitHandler hitHandler =
+			GetComponentInChildren<PlayerHitHandler>(true);
+
+		if (hitHandler != null)
+			hitHandler.SetPhaseTransitionInvincible(active);
+	}
+
+	public bool HasRemainingPhases() {
+		// 移行中は移行先が存在するかを判定する。
+		// これにより、次フェーズ開始前にボスを誤って非表示にしない。
+		if (_isTransitioning && _transitionTargetPhaseIndex >= 0)
+			return _transitionTargetPhaseIndex < _activePhaseList.Count;
+
+		return _currentPhaseIndex < _activePhaseList.Count - 1;
 	}
 
 	private void ClearAllBullets() {
@@ -145,19 +225,14 @@ public class StoryBossPhaseManager : MonoBehaviour
 			animation.isInvincible = false;
 	}
 
-	public bool HasRemainingPhases()
-    {
-        // 現在のフェーズインデックスが、最後のフェーズ未満であれば true（＝まだ次がある）
-        return _currentPhaseIndex < _activePhaseList.Count - 1;
-    }
-    // StartPhase をコルーチン化
-    private void StartPhase(int index)
-    {
-        StartCoroutine(StartPhaseRoutine(index));
-    }
 
-    private IEnumerator StartPhaseRoutine(int index)
-    {
+	// StartPhase をコルーチン化
+	private void StartPhase(int index) {
+		_phaseTransitionStartedAt = Time.realtimeSinceStartup;
+		StartCoroutine(StartPhaseRoutine(index));
+	}
+
+	private IEnumerator StartPhaseRoutine(int index, bool skipPrepare = false) {
         // 🌟【安全ガード】：フェーズ切替の瞬間は、前フェーズのVJT領域フラグ、バリア、コライダーを確実にリセット
         _statusManager.isSpellCardActive = false;
         _statusManager.spellHP = 0f;
@@ -208,10 +283,9 @@ public class StoryBossPhaseManager : MonoBehaviour
 			_statusManager.maxHP = currentPhase.normalPhaseHP;
 			_statusManager.UpdateUI();
 
-			// NormalAttackPattern は起動しない。
-			// 通常モードと同じAIに操作させる。
-		} else if (currentPhase.phaseType ==
-		 StoryRouteData.BossPhaseData.PhaseType.SpellCard) {
+		} 
+		else if (currentPhase.phaseType ==
+		   StoryRouteData.BossPhaseData.PhaseType.SpellCard) {
 			if (_aiAgent != null)
 				_aiAgent._useAutoEvadeAI = false;
 
@@ -221,23 +295,32 @@ public class StoryBossPhaseManager : MonoBehaviour
 				yield break;
 			}
 
-			// パターンを生成して初期化するが、まだスペル宣言・攻撃は開始しない
+			PlayerHitHandler hitHandler =
+				GetComponentInChildren<PlayerHitHandler>(true);
+
+			if (hitHandler != null) {
+				hitHandler.SetPlayerActiveState(true);
+				hitHandler.currentState = PlayerHitHandler.PlayerState.Normal;
+			}
+
+			PlayerMove playerMove = GetComponent<PlayerMove>();
+			if (playerMove != null)
+				playerMove.enabled = true;
+
 			_currentActiveSpellInstance =
-				Instantiate(currentPhase.spellPatternPrefab, transform);
+			Instantiate(currentPhase.spellPatternPrefab, transform);
 
 			_currentActiveSpellInstance.Initialize(_statusManager);
 
-			// 1. 次スペルの初期位置へ移動
-			yield return StartCoroutine(
-				_currentActiveSpellInstance.PrepareRoutine());
+			if (!skipPrepare) {
+				yield return StartCoroutine(
+					_currentActiveSpellInstance.PrepareRoutine());
 
-			// 2. 移動が終わってから1秒待機
-			yield return new WaitForSecondsRealtime(1.0f);
+				yield return new WaitForSecondsRealtime(1.0f);
+			}
 
-			// 3. スペル状態と宣言UIを設定
 			SetupSpellCardUIAndHP(currentPhase);
 
-			// 4. 宣言後にスペル行動を開始
 			_currentSpellRoutine =
 				StartCoroutine(
 					_currentActiveSpellInstance.ExecutePatternRoutine());
