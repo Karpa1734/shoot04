@@ -6,8 +6,8 @@ public class StoryBossPhaseManager : MonoBehaviour
 {
     public StoryRouteData currentRouteData;
     public int currentStageNumber = 1;
-
-    private int _currentPhaseIndex = 0;
+	private Coroutine _currentSpellRoutine;
+	private int _currentPhaseIndex = 0;
     private List<StoryRouteData.BossPhaseData> _activePhaseList = new List<StoryRouteData.BossPhaseData>();
 
     private PlayerStatusManager _statusManager;
@@ -15,7 +15,6 @@ public class StoryBossPhaseManager : MonoBehaviour
 
     // 現在稼働中のプログラムインスタンス
     private SpellCardPattern _currentActiveSpellInstance;
-    private NormalAttackPattern _currentActiveNormalInstance;
     // フェーズ遷移中の重複実行を防ぐための制御用フラグ
     private bool _isTransitioning = false;
     void Awake()
@@ -91,20 +90,62 @@ public class StoryBossPhaseManager : MonoBehaviour
         StartCoroutine(TransitionToNextPhaseRoutine());
     }
 
-    private IEnumerator TransitionToNextPhaseRoutine()
-    {
-        _isTransitioning = true;
+	private IEnumerator TransitionToNextPhaseRoutine() {
+		_isTransitioning = true;
 
-        // 1. 爆発エフェクトなどの演出が走る時間を少しだけ待機
-        yield return new WaitForSecondsRealtime(0.4f);
+		// 旧フェーズの行動・コルーチンを最初に停止
+		ClearPreviousInstances();
 
-        _currentPhaseIndex++;
-        yield return StartCoroutine(StartPhaseRoutine(_currentPhaseIndex));
+		// その後、前フェーズの弾を消す
+		ClearAllBullets();
 
-        _isTransitioning = false;
-    }
+		_currentPhaseIndex++;
+		yield return StartCoroutine(StartPhaseRoutine(_currentPhaseIndex));
 
-    public bool HasRemainingPhases()
+		_isTransitioning = false;
+	}
+
+	private void ClearAllBullets() {
+		DanmakuBullet[] danmakuBullets =
+			FindObjectsByType<DanmakuBullet>(FindObjectsSortMode.None);
+
+		foreach (var bullet in danmakuBullets) {
+			if (bullet != null)
+				bullet.Deactivate(true, force: true);
+		}
+
+		EnemyBullet[] enemyBullets =
+			FindObjectsByType<EnemyBullet>(FindObjectsSortMode.None);
+
+		foreach (var bullet in enemyBullets) {
+			if (bullet != null)
+				bullet.Deactivate(true);
+		}
+
+		// HitHandler のラウンド終了時と同様に、ボス側のEX発動状態もリセット
+		PlayerDanmakuEmitter[] emitters =
+			transform.root.GetComponentsInChildren<PlayerDanmakuEmitter>(true);
+
+		foreach (var emitter in emitters) {
+			if (emitter == null) continue;
+
+			var exField = typeof(PlayerDanmakuEmitter).GetField(
+				"_isEXSkillActive",
+				System.Reflection.BindingFlags.NonPublic |
+				System.Reflection.BindingFlags.Instance);
+
+			if (exField != null)
+				exField.SetValue(emitter, false);
+		}
+
+		PlayerAnimation animation =
+			transform.root.GetComponentInChildren<PlayerAnimation>(true);
+
+		if (animation != null)
+			animation.isInvincible = false;
+	}
+
+	public bool HasRemainingPhases()
     {
         // 現在のフェーズインデックスが、最後のフェーズ未満であれば true（＝まだ次がある）
         return _currentPhaseIndex < _activePhaseList.Count - 1;
@@ -169,22 +210,37 @@ public class StoryBossPhaseManager : MonoBehaviour
 
 			// NormalAttackPattern は起動しない。
 			// 通常モードと同じAIに操作させる。
-		} else if (currentPhase.phaseType == StoryRouteData.BossPhaseData.PhaseType.SpellCard) {
+		} else if (currentPhase.phaseType ==
+		 StoryRouteData.BossPhaseData.PhaseType.SpellCard) {
 			if (_aiAgent != null)
 				_aiAgent._useAutoEvadeAI = false;
 
-			yield return new WaitForSeconds(1.0f);
+			if (currentPhase.spellPatternPrefab == null) {
+				Debug.LogError(
+					$"[StoryBoss] フェーズ {index + 1} の spellPatternPrefab が設定されていません。");
+				yield break;
+			}
 
-			// 先にスペル状態・HP・UIをセットしてからパターンを開始する
+			// パターンを生成して初期化するが、まだスペル宣言・攻撃は開始しない
+			_currentActiveSpellInstance =
+				Instantiate(currentPhase.spellPatternPrefab, transform);
+
+			_currentActiveSpellInstance.Initialize(_statusManager);
+
+			// 1. 次スペルの初期位置へ移動
+			yield return StartCoroutine(
+				_currentActiveSpellInstance.PrepareRoutine());
+
+			// 2. 移動が終わってから1秒待機
+			yield return new WaitForSecondsRealtime(1.0f);
+
+			// 3. スペル状態と宣言UIを設定
 			SetupSpellCardUIAndHP(currentPhase);
 
-			if (currentPhase.spellPatternPrefab != null) {
-				_currentActiveSpellInstance =
-					Instantiate(currentPhase.spellPatternPrefab, transform);
-
-				_currentActiveSpellInstance.Initialize(_statusManager);
-				StartCoroutine(_currentActiveSpellInstance.ExecutePatternRoutine());
-			}
+			// 4. 宣言後にスペル行動を開始
+			_currentSpellRoutine =
+				StartCoroutine(
+					_currentActiveSpellInstance.ExecutePatternRoutine());
 		}
 	}
 
@@ -287,25 +343,24 @@ public class StoryBossPhaseManager : MonoBehaviour
         }
     }
 
-    private void ClearPreviousInstances()
-    {
-        if (_currentActiveNormalInstance != null)
-        {
-            _currentActiveNormalInstance.OnAttackEnd();
-            Destroy(_currentActiveNormalInstance.gameObject);
-        }
+	private void ClearPreviousInstances() {
 
-        if (_currentActiveSpellInstance != null)
-        {
-            _currentActiveSpellInstance.OnSpellEnd();
-            Destroy(_currentActiveSpellInstance.gameObject);
-        }
 
-        if (EnemySpellCardUI.Instance != null)
-        {
-            EnemySpellCardUI.Instance.HideSpell();
-        }
-    }
+		if (_currentSpellRoutine != null) {
+			StopCoroutine(_currentSpellRoutine);
+			_currentSpellRoutine = null;
+		}
 
+
+		if (_currentActiveSpellInstance != null) {
+			_currentActiveSpellInstance.OnSpellEnd();
+			Destroy(_currentActiveSpellInstance.gameObject);
+			_currentActiveSpellInstance = null;
+		}
+
+		if (EnemySpellCardUI.Instance != null) {
+			EnemySpellCardUI.Instance.HideSpell();
+		}
+	}
 
 }

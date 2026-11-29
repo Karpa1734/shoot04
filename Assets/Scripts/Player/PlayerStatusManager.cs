@@ -424,10 +424,10 @@ public class PlayerStatusManager : MonoBehaviour
                 BGMManager.Instance.Play(BGMPath.BATTLE01, 0.7f, 1.0f);
                 break;
             case 2:
-                BGMManager.Instance.Play(BGMPath.GREED, 0.7f, 1.0f);
+                //BGMManager.Instance.Play(BGMPath.GREED, 0.7f, 1.0f);
                 break;
             case 3:
-                BGMManager.Instance.Play(BGMPath.LUST, 1.2f, 1.0f);
+                //BGMManager.Instance.Play(BGMPath.LUST, 1.2f, 1.0f);
                 break;
             case 4:
                 BGMManager.Instance.Play(BGMPath.BATTLE01, 0.7f, 1.0f);
@@ -436,7 +436,7 @@ public class PlayerStatusManager : MonoBehaviour
                 BGMManager.Instance.Play(BGMPath.BATTLE01, 0.7f, 1.0f);
                 break;
             case 6:
-                BGMManager.Instance.Play(BGMPath.ENVY, 0.7f, 1.0f);
+                //BGMManager.Instance.Play(BGMPath.ENVY, 0.7f, 1.0f);
                 break;
             case 7:
                 BGMManager.Instance.Play(BGMPath.GLUTTONY, 0.5f, 1.0f);

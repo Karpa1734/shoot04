@@ -29,16 +29,32 @@ public class Spell_Charlotte_01 : SpellCardPattern
             aimedBulletData = mainBulletData;
         }
     }
+	public override IEnumerator PrepareRoutine() {
+		Transform bossTransform = bossMove != null
+			? bossMove.transform
+			: bossStatus != null ? bossStatus.transform : transform;
+
+		while (Vector3.Distance(bossTransform.position, targetTopPosition) > 0.05f) {
+			bossTransform.position = Vector3.MoveTowards(
+				bossTransform.position,
+				targetTopPosition,
+				moveSpeed * Time.deltaTime
+			);
+
+			yield return null;
+		}
+
+		bossTransform.position = targetTopPosition;
+	}
 
 	public override IEnumerator ExecutePatternRoutine() {
 		Transform bossTransform = bossMove != null
 			? bossMove.transform
 			: bossStatus != null ? bossStatus.transform : transform;
 
-		// スペル開始時の位置を基準にする。固定座標への移動はしない。
-		Vector3 origin = bossTransform.position;
+		// 初期位置への移動後を、スペル中の移動基準点にする
+		Vector3 origin = targetTopPosition;
 
-		// 開幕の溜め
 		yield return new WaitForSeconds(0.4f);
 
 		float timer = 0f;
@@ -59,7 +75,6 @@ public class Spell_Charlotte_01 : SpellCardPattern
 
 			timer += Time.deltaTime;
 
-			// 開始位置の周辺でゆらゆら動く。最初のフレームに位置が飛ばない。
 			bossTransform.position = origin + new Vector3(
 				Mathf.Sin(timer * 1.5f) * 2.5f,
 				Mathf.Sin(timer * 0.8f) * 0.2f,
@@ -100,7 +115,6 @@ public class Spell_Charlotte_01 : SpellCardPattern
 			yield return new WaitForSeconds(0.45f);
 		}
 	}
-
 	public override void OnSpellEnd()
     {
         base.OnSpellEnd();

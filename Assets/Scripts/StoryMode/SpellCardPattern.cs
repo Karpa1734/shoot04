@@ -24,7 +24,9 @@ public abstract class SpellCardPattern : MonoBehaviour {
 	}
 
 	public abstract IEnumerator ExecutePatternRoutine();
-
+	public virtual IEnumerator PrepareRoutine() {
+		yield break;
+	}
 	public virtual void OnSpellEnd() {
 		StopAllCoroutines();
 	}
