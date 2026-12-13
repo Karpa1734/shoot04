@@ -43,13 +43,20 @@ public class StoryBossPhaseManager : MonoBehaviour
             currentStageNumber = StoryModeManager.CurrentStageNumber;
         }
 
-        LoadCurrentStagePhases();
+		LoadCurrentStagePhases();
 
-        if (_activePhaseList.Count > 0)
-        {
-            StartPhase(_currentPhaseIndex);
-        }
-    }
+		if (_activePhaseList.Count > 0) {
+			_currentPhaseIndex = StoryModeManager.CurrentBossPhaseIndex;
+
+			if (_currentPhaseIndex < 0 ||
+				_currentPhaseIndex >= _activePhaseList.Count) {
+				_currentPhaseIndex = 0;
+				StoryModeManager.CurrentBossPhaseIndex = 0;
+			}
+
+			StartPhase(_currentPhaseIndex);
+		}
+	}
 
     private void LoadCurrentStagePhases()
     {
@@ -159,6 +166,7 @@ public class StoryBossPhaseManager : MonoBehaviour
 		ClearAllBullets();
 
 		_currentPhaseIndex = _transitionTargetPhaseIndex;
+		StoryModeManager.CurrentBossPhaseIndex = _currentPhaseIndex;
 
 		yield return StartCoroutine(StartPhaseRoutine(_currentPhaseIndex));
 
@@ -201,6 +209,14 @@ public class StoryBossPhaseManager : MonoBehaviour
 			if (bullet != null)
 				bullet.Deactivate(true);
 		}
+		EnemyLaserBeam[] lasers =
+			FindObjectsByType<EnemyLaserBeam>(FindObjectsSortMode.None);
+
+		foreach (EnemyLaserBeam laser in lasers) {
+			if (laser != null)
+				laser.ForceClose();
+		}
+
 
 		// HitHandler のラウンド終了時と同様に、ボス側のEX発動状態もリセット
 		PlayerDanmakuEmitter[] emitters =

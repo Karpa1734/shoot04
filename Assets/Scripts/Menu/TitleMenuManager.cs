@@ -189,23 +189,22 @@ public class TitleMenuManager : MonoBehaviour
         return (current == -1) ? 0 : current;
     }
 
-    void ExecuteSelection()
-    {
-        if (SEManager.Instance != null) SEManager.Instance.Play(SEPath.MENUDECIDE, 0.5f);
+	void ExecuteSelection() {
+		if (SEManager.Instance != null)
+			SEManager.Instance.Play(SEPath.MENUDECIDE, 0.5f);
 
-        switch (selectedIndex)
-        {
-            case 0: OpenCharSelect(GameSelectionData.GameMode.Story); break; // 🎯 1番目(Index 0)でもキャラセレクトを開く
-            case 1: OpenCharSelect(GameSelectionData.GameMode.VsCom); break;
-            case 2: OpenCharSelect(GameSelectionData.GameMode.VsPlayer); break;
-            case 3: OpenCharSelect(GameSelectionData.GameMode.VsNetwork); break;
-            case 4: OpenPracticeMenu(); break;
-            case 7: OpenStatusSlideMenu(); break;
-            case 8: OpenConfigMenu(); break;
-            case 9: StartEndGameSequence(); break;
-        }
-    }
-    public void OpenStatusSlideMenu()
+		switch (selectedIndex) {
+			case 0: OpenCharSelect(GameSelectionData.GameMode.Story); break;
+			case 1: OpenCharSelect(GameSelectionData.GameMode.VsCom); break;
+			case 2: OpenCharSelect(GameSelectionData.GameMode.VsPlayer); break;
+			case 3: OpenCharSelect(GameSelectionData.GameMode.VsNetwork); break;
+			case 4: OpenPracticeMenu(); break;
+			case 7: OpenStatusSlideMenu(); break;
+			case 8: OpenConfigMenu(); break;
+			case 9: StartEndGameSequence(); break;
+		}
+	}
+	public void OpenStatusSlideMenu()
     {
         this.enabled = false;
         if (statusSlideSubMenu != null) statusSlideSubMenu.SetActive(true);

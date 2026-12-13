@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 
+using System.Collections;
 /// <summary>
 /// AIの手を離れたストーリーボス専用の独立弾幕実行モジュール
 /// PlayerDanmakuEmitter を汚さずに、シンプルな全方位弾・N-Way弾などを一括生成します
@@ -69,11 +70,16 @@ public class BossDanmakuExecutor : MonoBehaviour
         float targetAngle = GetAngleToOpponent(pos) + angleOffset;
         FireWideShot(data, pos, way, speed, targetAngle, wideAngle, delay);
     }
+	public void FireNWayShot(BulletData data, Vector3 pos, int way, float speed, float wideAngle, float angleOffset = 0f, float delay = 0f) {
+		if (data == null || way <= 0) return;
 
-    /// <summary>
-    /// 📏 同一方向に指定数の弾を並べて撃つ直線連射弾（LineShot）
-    /// </summary>
-    public void FireLineShot(BulletData data, Vector3 pos, int count, float speed, float angle, float speedStep = 0.3f, float delay = 0f)
+		FireWideShot(data, pos, way, speed, angleOffset, wideAngle, delay);
+	}
+
+	/// <summary>
+	/// 📏 同一方向に指定数の弾を並べて撃つ直線連射弾（LineShot）
+	/// </summary>
+	public void FireLineShot(BulletData data, Vector3 pos, int count, float speed, float angle, float speedStep = 0.3f, float delay = 0f)
     {
         if (data == null || count <= 0 || _emitter == null) return;
 
@@ -88,7 +94,7 @@ public class BossDanmakuExecutor : MonoBehaviour
     private string GetAssignedTag() => (_statusManager != null && _statusManager.playerId == 1) ? "PlayerBullet" : "EnemyBullet";
     private int GetAssignedLayer() => LayerMask.NameToLayer((_statusManager != null && _statusManager.playerId == 1) ? "Player1Bullet" : "Player2Bullet");
 
-    private float GetAngleToOpponent(Vector3 fromPos)
+    public float GetAngleToOpponent(Vector3 fromPos)
     {
         Transform target = null;
         foreach (var p in PlayerMove.AllPlayers)
@@ -106,4 +112,114 @@ public class BossDanmakuExecutor : MonoBehaviour
         }
         return (_statusManager != null && _statusManager.playerId == 2) ? 180f : 0f;
     }
+	public EnemyLaserBeam FireLaserShot(
+		BulletData data,
+		Vector3 pos,
+		float speed,
+		int count,
+		float wideAngle,
+		int warningFrame,
+		bool isSetupB = false,
+		float laserAngle = 0f) {
+		if (!PlayerMove.CanShoot ||
+			_emitter == null ||
+			_statusManager == null ||
+			BulletManager.Instance == null ||
+			data == null ||
+			data.bulletPrefab == null ||
+			BulletManager.Instance.laserBeamPrefab == null) {
+			return null;
+		}
+
+		BulletData runtimeData = Instantiate(data);
+		var laserSet = BulletManager.Instance.GetLaserSet(runtimeData.laserColor);
+
+		int ownerId = _statusManager.playerId;
+		int finalDamage = Mathf.RoundToInt(runtimeData.damage);
+
+		GameObject laserObject = Instantiate(
+			BulletManager.Instance.laserBeamPrefab,
+			pos,
+			Quaternion.identity);
+
+		laserObject.SetActive(false);
+
+		laserObject.tag =
+			ownerId == 1 ? "PlayerBullet" : "EnemyBullet";
+
+		int layer = LayerMask.NameToLayer(
+			ownerId == 1 ? "Player1Bullet" : "Player2Bullet");
+
+		if (layer >= 0)
+			SetLayerRecursive(laserObject, layer);
+
+		EnemyLaserBeam laser = laserObject.GetComponent<EnemyLaserBeam>();
+		if (laser == null) {
+			Destroy(laserObject);
+			return null;
+		}
+
+		if (isSetupB) {
+			laser.SetupB(
+				transform.root.gameObject,
+				_emitter.targetTag,
+				finalDamage,
+				pos.x,
+				pos.y,
+				count,
+				wideAngle,
+				runtimeData.laserColor,
+				warningFrame,
+				BulletManager.Instance.laserSourceEffectPrefab,
+				laserSet.sourceEffectSprite,
+				runtimeData);
+		} else {
+			laser.SetupA(
+				transform.root.gameObject,
+				_emitter.targetTag,
+				finalDamage,
+				pos.x,
+				pos.y,
+				count,
+				wideAngle,
+				runtimeData.laserColor,
+				warningFrame,
+				BulletManager.Instance.laserSourceEffectPrefab,
+				laserSet.sourceEffectSprite,
+				runtimeData);
+		}
+
+		laser.AddData(new EnemyLaserBeam.LaserTransformData {
+			frame = 0,
+			dist = 0f,
+			distAngle = laserAngle,
+			laserAngle = laserAngle,
+			distAngleVel = 0f,
+			laserAngleVel = 0f,
+			isSmooth = false
+		});
+
+		laserObject.SetActive(true);
+		laser.Fire();
+
+		// 予告時間の後、指定秒数表示して閉じる
+		float closeDelay = warningFrame / 60f + Mathf.Max(0f, speed);
+		StartCoroutine(CloseLaserAfterDelay(laser, closeDelay));
+
+		return laser;
+	}
+	private IEnumerator CloseLaserAfterDelay(
+	EnemyLaserBeam laser,
+	float delay) {
+		yield return new WaitForSeconds(delay);
+
+		if (laser != null)
+			laser.ForceClose();
+	}
+	private void SetLayerRecursive(GameObject obj, int layer) {
+		obj.layer = layer;
+
+		foreach (Transform child in obj.transform)
+			SetLayerRecursive(child.gameObject, layer);
+	}
 }

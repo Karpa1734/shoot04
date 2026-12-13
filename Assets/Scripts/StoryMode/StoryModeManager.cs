@@ -14,8 +14,8 @@ public class StoryModeManager : MonoBehaviour
 
     // 🌟【新規追加】：クリア処理の二重実行・ループを防ぐためのロックフラグ
     private bool _isStageClearing = false;
-
-    private void Awake()
+	public static int CurrentBossPhaseIndex { get; set; } = 0;
+	private void Awake()
     {
         if (Instance != null && Instance != this)
         {
@@ -50,10 +50,12 @@ public class StoryModeManager : MonoBehaviour
 
     public void StartStoryMode(int selectedPlayerId)
     {
-        CurrentStageNumber = 1;
-        _isStageClearing = false; // 新規開始時はフラグをリセット
+		ResetStoryProgress();
+		CurrentStageNumber = 1;
+		CurrentBossPhaseIndex = 0; // 新規ストーリー開始時だけ初期化
+		_isStageClearing = false;
 
-        if (allPlayerRoutes != null && selectedPlayerId >= 0 && selectedPlayerId < allPlayerRoutes.Length)
+		if (allPlayerRoutes != null && selectedPlayerId >= 0 && selectedPlayerId < allPlayerRoutes.Length)
         {
             CurrentActiveRoute = allPlayerRoutes[selectedPlayerId];
         }
@@ -91,15 +93,20 @@ public class StoryModeManager : MonoBehaviour
 
             Debug.Log($"<color=gold>📖【Story Route】第 {CurrentStageNumber} 面開始！ ボスID: {targetStage.bossCharacterId}</color>");
             SceneManager.LoadScene("Shoot");
-        }
-        else
-        {
-            Debug.Log("<color=gold>🏆🏆🏆【STORY CLEAR】全ステージクリア！タイトルへ戻ります。</color>");
-            SceneManager.LoadScene("Title");
-        }
-    }
+        } 
+		else {
+			Debug.Log("<color=gold>🏆🏆🏆【STORY CLEAR】全ステージクリア！タイトルへ戻ります。</color>");
 
-    public void OnStageCleared()
+			ResetStoryProgress();
+			SceneManager.LoadScene("Title");
+		}
+	}
+	private void ResetStoryProgress() {
+		CurrentStageNumber = 1;
+		CurrentBossPhaseIndex = 0;
+		_isStageClearing = false;
+	}
+	public void OnStageCleared()
     {
         // 🚨 すでにクリア処理が進行中であれば、二重にコルーチンを走らせず即座にブロック！
         if (_isStageClearing) return;
@@ -108,10 +115,11 @@ public class StoryModeManager : MonoBehaviour
         StartCoroutine(NextStageRoutine());
     }
 
-    private IEnumerator NextStageRoutine()
-    {
-        yield return new WaitForSecondsRealtime(2.5f);
-        CurrentStageNumber++;
-        SetupAndLoadStage(CurrentStageNumber);
-    }
+	private IEnumerator NextStageRoutine() {
+		yield return new WaitForSecondsRealtime(2.5f);
+
+		CurrentStageNumber++;
+		CurrentBossPhaseIndex = 0; // 次ステージはフェーズ0から開始
+		SetupAndLoadStage(CurrentStageNumber);
+	}
 }

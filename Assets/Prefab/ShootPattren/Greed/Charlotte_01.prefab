@@ -44,7 +44,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 190e95b3fe672d44e939298d038dbd64, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mainBulletData: {fileID: 11400000, guid: a5fd71ae477afb7489d0992c800345dc, type: 2}
-  aimedBulletData: {fileID: 11400000, guid: 04d6be309d86670458301f4f6d9359a4, type: 2}
+  bulletData:
+  - {fileID: 11400000, guid: 04d6be309d86670458301f4f6d9359a4, type: 2}
+  - {fileID: 11400000, guid: 4446437525ff49b4abfac0fe6ef616ee, type: 2}
+  attackPatterns: []
   targetTopPosition: {x: 2.8, y: 0, z: 0}
   moveSpeed: 5
+  prepareMoveDuration: 1.5

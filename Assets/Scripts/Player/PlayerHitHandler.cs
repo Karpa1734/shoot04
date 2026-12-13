@@ -1164,7 +1164,18 @@ myStatusManager.playerId == 2;
                 anim.isInvincible = false;
             }
 
-            Debug.Log("<color=lime>✨ [ROUND CLEANUP SUCCESS] 次ラウンドへの移行を検知。すべてのEX硬直ロックとチカチカ無敵状態を完全リセットしました！</color>");
+			// 新しい弾・レーザーが追加されないようにしてから一括消去
+			PlayerMove.CanShoot = false;
+
+			EnemyLaserBeam[] lasers =
+				Object.FindObjectsByType<EnemyLaserBeam>(FindObjectsSortMode.None);
+
+			foreach (EnemyLaserBeam laser in lasers) {
+				if (laser != null)
+					laser.ForceClose();
+			}
+
+			Debug.Log("<color=lime>✨ [ROUND CLEANUP SUCCESS] 次ラウンドへの移行を検知。すべてのEX硬直ロックとチカチカ無敵状態を完全リセットしました！</color>");
         }
     }
 
