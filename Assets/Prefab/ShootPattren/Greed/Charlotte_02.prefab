@@ -46,11 +46,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   bulletData:
   - {fileID: 11400000, guid: a5fd71ae477afb7489d0992c800345dc, type: 2}
+  - {fileID: 11400000, guid: 61027f75bad4d124b8eff581adf38381, type: 2}
   bulletDataIndex: 0
   shotsPerBurst: 5
-  wayCount: 3
+  wayCount: 1
   wideAngle: 35
-  bulletSpeed: 6
+  bulletSpeed: 4
   fixedFramesBetweenShots: 7
-  cooldown: 0.1
+  cooldown: 0.7
   angleOffset: 0
+  targetTopPosition: {x: 7, y: 0, z: 0}
+  moveSpeed: 5
+  prepareMoveDuration: 1.5

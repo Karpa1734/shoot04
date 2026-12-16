@@ -62,7 +62,7 @@ public class SlowEffect : MonoBehaviour
             if (cachedPlayerMove.Opponent != null)
             {
                 PlayerStatusManager oppStatus = cachedPlayerMove.Opponent.GetComponent<PlayerStatusManager>();
-                if (oppStatus != null && oppStatus.isSpellCardActive && oppStatus.characterData != null && oppStatus.characterData.vjtEffectType == VJTEffectType.LustHit)
+                if (oppStatus != null && oppStatus.isSpellCardActive && oppStatus.characterData != null && oppStatus.characterData.vjtEffectType == VJTEffectType.LustHit && !GameModeManager.IsStoryMode)
                 {
                     // 相手のScriptableObjectにアタッチされている巨大化倍率（1.5倍など）をダイレクトに吸い上げる
                     sizeUpMultiplier = 1.5f;

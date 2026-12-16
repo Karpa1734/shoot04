@@ -1067,26 +1067,32 @@ public class CharacterSelectManager : MonoBehaviour
         }
     }
 
-    private void LoadGameplayScene()
-    {
-        if (stageSelectSubMenu == null)
-        {
-            Debug.LogWarning("ステージ選択Canvasが設定されていません。");
-            return;
-        }
+	private void LoadGameplayScene() {
+		if (GameSelectionData.CurrentMode == GameSelectionData.GameMode.Story) {
+			if (StoryModeManager.Instance == null) {
+				Debug.LogError("[StoryMode] StoryModeManager が見つかりません。");
+				return;
+			}
 
-        _isGameStartReadyPhase = false;
-        if (gameStartText != null)
-            gameStartText.gameObject.SetActive(false);
+			StoryModeManager.Instance.StartStoryMode(
+				GameSelectionData.SelectedCharacterP1);
+			return;
+		}
 
-        // キャラ選択画面を非表示にする
-        gameObject.SetActive(false);
+		if (stageSelectSubMenu == null) {
+			Debug.LogWarning("ステージ選択Canvasが設定されていません。");
+			return;
+		}
 
-        // ステージ選択画面を表示する
-        stageSelectSubMenu.SetActive(true);
-    }
+		_isGameStartReadyPhase = false;
+		if (gameStartText != null)
+			gameStartText.gameObject.SetActive(false);
 
-    private IEnumerator LoadSceneAsyncRoutine(string sceneName)
+		gameObject.SetActive(false);
+		stageSelectSubMenu.SetActive(true);
+	}
+
+	private IEnumerator LoadSceneAsyncRoutine(string sceneName)
     {
         if (loadingScreenCanvas != null)
         {

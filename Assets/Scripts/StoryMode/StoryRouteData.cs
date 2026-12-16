@@ -45,7 +45,9 @@ public class StoryRouteData : ScriptableObject
 
         [Header("📖 このステージでのボス行動順")]
         public List<BossPhaseData> bossPhases = new List<BossPhaseData>();
-    }
+		[Header("ステージ背景")]
+		public StageBackgroundData backgroundData;
+	}
 
     [Header("📖 各ステージのボス設定 (1面〜6面)")]
     public List<StageBossConfig> stages = new List<StageBossConfig>();

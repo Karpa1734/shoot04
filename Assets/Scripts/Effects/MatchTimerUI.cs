@@ -59,7 +59,8 @@ public class MatchTimerUI : MonoBehaviour
             vjtRectTransform = vjtTimerText.GetComponent<RectTransform>();
             vjtOriginalScale = vjtRectTransform.localScale;
         }
-    }
+		HideTimersForStoryMode();
+	}
 
     public void ResetRoundTimer(float duration)
     {
@@ -76,17 +77,21 @@ public class MatchTimerUI : MonoBehaviour
 
         StopVJTVisualTimer();
     }
-    /// <summary>
-    /// 🌟 カウントダウン終了後、正式にバトルのタイマーを開始する
-    /// </summary>
-    public void StartMatchTimer()
-    {
-        isMatchStarted = true;
-        isTimerStopped = false;
-        Debug.Log("<color=lime>⏱️ [MatchTimerUI] 正式にバトルのタイマー駆動を開始します。</color>");
-    }
-    // ★ 修正：外部からタイマーを止めるためのメソッド（タイムアップ時は横棒を完全ガード）
-    public void StopTimer()
+	/// <summary>
+	/// 🌟 カウントダウン終了後、正式にバトルのタイマーを開始する
+	/// </summary>
+	public void StartMatchTimer() {
+		if (GameModeManager.IsStoryMode) {
+			HideTimersForStoryMode();
+			return;
+		}
+
+		isMatchStarted = true;
+		isTimerStopped = false;
+		Debug.Log("<color=lime>⏱️ [MatchTimerUI] 正式にバトルのタイマー駆動を開始します。</color>");
+	}
+	// ★ 修正：外部からタイマーを止めるためのメソッド（タイムアップ時は横棒を完全ガード）
+	public void StopTimer()
     {
         // 🌟【最重要修正】：ストーリーモードのときは、スペルカード（領域）中であってもメインタイマーを絶対に止めない！
         if (GameModeManager.IsStoryMode)
@@ -136,9 +141,13 @@ public class MatchTimerUI : MonoBehaviour
 
     void Update()
     {
-        // 🌟【最重要修正】：ResetRoundTimer直後やカウントダウン中（isMatchStarted = false）の間は、
-        // どんな条件であってもタイマーを絶対に進めない！
-        bool isBattleTimeActive = isMatchStarted && currentMatchTime > 0 && !isTimerStopped && !isInfiniteTimer;
+		if (GameModeManager.IsStoryMode) {
+			HideTimersForStoryMode();
+			return;
+		}
+		// 🌟【最重要修正】：ResetRoundTimer直後やカウントダウン中（isMatchStarted = false）の間は、
+		// どんな条件であってもタイマーを絶対に進めない！
+		bool isBattleTimeActive = isMatchStarted && currentMatchTime > 0 && !isTimerStopped && !isInfiniteTimer;
 
         if (isBattleTimeActive)
         {
@@ -477,8 +486,26 @@ public class MatchTimerUI : MonoBehaviour
             }
         }
     }
+	private void HideTimersForStoryMode() {
+		if (!GameModeManager.IsStoryMode)
+			return;
 
-    private void ClearAllBulletsOnField()
+		isMatchStarted = false;
+		isTimerRunning = false;
+		isTimerStopped = true;
+
+		if (canvasGroup != null) {
+			canvasGroup.alpha = 0f;
+			canvasGroup.interactable = false;
+			canvasGroup.blocksRaycasts = false;
+		}
+
+		if (timerText != null)
+			timerText.gameObject.SetActive(false);
+
+		StopVJTVisualTimer();
+	}
+	private void ClearAllBulletsOnField()
     {
         DanmakuBullet[] pBullets = Object.FindObjectsByType<DanmakuBullet>(FindObjectsSortMode.None);
         // 💡 force: true を渡して、ラウンド終了時は不滅弾も一斉強制消去！

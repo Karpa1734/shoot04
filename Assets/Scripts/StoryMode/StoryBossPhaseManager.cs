@@ -131,24 +131,22 @@ public class StoryBossPhaseManager : MonoBehaviour
 			return;
 		}
 
-		// 🌟 バリアのHP切れ、または【スペルカード自体の制限時間切れ（spellTimer <= 0f）】を監視して次段階へ移行！
-		if (_statusManager.isSpellCardActive)
-        {
-            if (_statusManager.spellHP <= 0f || _statusManager.spellTimer <= 0f)
-            {
-                // 時間切れの場合、バリアを強制0にしてから次へ進む
-                _statusManager.spellHP = 0f;
-                AdvanceToNextPhase();
-            }
-        }
-        else
-        {
-            if (_statusManager.currentHP <= 0f)
-            {
-                AdvanceToNextPhase();
-            }
-        }
-    }
+		if (_statusManager.isSpellCardActive) {
+			bool spellEnded =
+				_statusManager.spellHP <= 0f ||
+				(!GameModeManager.IsStoryMode &&
+				 _statusManager.spellTimer <= 0f);
+
+			if (spellEnded) {
+				if (!GameModeManager.IsStoryMode)
+					_statusManager.spellHP = 0f;
+
+				AdvanceToNextPhase();
+			}
+		} else if (_statusManager.currentHP <= 0f) {
+			AdvanceToNextPhase();
+		}
+	}
 
 	public void AdvanceToNextPhase() {
 		if (_isTransitioning) return;

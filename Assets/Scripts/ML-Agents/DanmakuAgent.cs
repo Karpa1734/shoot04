@@ -94,8 +94,9 @@ public class DanmakuAgent : Agent
     private int _aiCurrentChargingSkillSlot = 0;
     private int _aiChargeFrameTimer = 0;
     private const int AI_GENERIC_CHARGE_TARGET_FRAMES = 62; // 💡 基準の最大溜めターゲット（約1.0秒）
-
-    public override void Initialize()
+	private bool IsStoryEnemy =>
+	GameModeManager.IsStoryMode && playerID == 2;
+	public override void Initialize()
     {
         playerMove = GetComponent<PlayerMove>();
         hitHandler = GetComponentInChildren<PlayerHitHandler>();
@@ -355,7 +356,11 @@ public class DanmakuAgent : Agent
             }
         }
 
-        bool autoSlowToggle = (discrete[3] == 1);
+		if (IsStoryEnemy && (attackAction == 5 || attackAction == 6)) {
+			attackAction = 0;
+		}
+
+		bool autoSlowToggle = (discrete[3] == 1);
 
 
         PlayerMove.ReplayFrame frameInput = new PlayerMove.ReplayFrame
@@ -911,13 +916,14 @@ public class DanmakuAgent : Agent
 		// =========================================================================
 		// 🔮 1. 領域展開（VJT）のAI発動判定
 		// =========================================================================
-		if (!_disableEXAndVJTForDemo && statusManager != null && !statusManager.isSpellCardActive && !statusManager.isOverheated)
-        {
-            if (currentUltGauge >= 200f && distanceToEnemy <= 6.5f)
-            {
-                return 6; // 6 = 領域展開アクション
-            }
-        }
+		if (!IsStoryEnemy &&
+			!_disableEXAndVJTForDemo &&
+			statusManager != null &&
+			!statusManager.isSpellCardActive &&
+			!statusManager.isOverheated) {
+			if (currentUltGauge >= 200f && distanceToEnemy <= 6.5f)
+				return 6;
+		}
 
 		// =========================================================================
 		// 👑 EXスキル（ULT）のAI発動判定
@@ -932,15 +938,14 @@ public class DanmakuAgent : Agent
 			canUseEX = isUltReady && currentUltGauge >= 100f;
 		}
 
-		if (canUseEX && !_disableEXAndVJTForDemo) {
-			if (isMyVjtActive) {
+		if (canUseEX && !_disableEXAndVJTForDemo && !IsStoryEnemy) {
+			if (isMyVjtActive)
 				return 5;
-			} else if (
-				  currentUltGauge >= 300f ||
-				  (currentUltGauge >= 200f && distanceToEnemy <= 8.5f) ||
-				  (currentUltGauge >= 100f && distanceToEnemy < 4.0f)) {
+			else if (
+				currentUltGauge >= 300f ||
+				(currentUltGauge >= 200f && distanceToEnemy <= 8.5f) ||
+				(currentUltGauge >= 100f && distanceToEnemy < 4.0f))
 				return 5;
-			}
 		}
 
 		if (_aiSkillIntervalTimer > 0f) return 0;

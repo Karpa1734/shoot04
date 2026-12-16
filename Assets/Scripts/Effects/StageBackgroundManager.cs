@@ -17,38 +17,58 @@ public class StageBackgroundManager : MonoBehaviour
 
     [Header("ステージ別背景設定")]
     [SerializeField] private StageBackgroundEntry[] stageBackgrounds;
-    private void Start()
-    {
-        int stageId = StageSelectionData.SelectedStageId;
-        SetStage(stageId);
-    }
-    public void SetStage(int stageId)
-    {
-        foreach (var entry in stageBackgrounds)
-        {
-            if (entry == null ||
-                entry.backgroundData == null ||
-                entry.stageId != stageId)
-            {
-                continue;
-            }
+	private void Start() {
+		if (GameSelectionData.CurrentMode == GameSelectionData.GameMode.Story &&
+			StoryModeManager.CurrentActiveRoute != null) {
+			foreach (var stage in StoryModeManager.CurrentActiveRoute.stages) {
+				if (stage != null &&
+					stage.stageNumber == StoryModeManager.CurrentStageNumber &&
+					stage.backgroundData != null) {
+					ApplyBackground(stage.backgroundData);
+					return;
+				}
+			}
 
-            StageBackgroundData data = entry.backgroundData;
+			Debug.LogWarning(
+				$"ストーリールートにステージ {StoryModeManager.CurrentStageNumber} の背景が未設定です。");
+		}
 
-            farBackground.SetSprites(data.farBackground);
-            middleBackground.SetSprites(data.middleBackground);
-            nearBackground.SetSprites(data.nearBackground);
+		SetStage(StageSelectionData.SelectedStageId);
+	}
 
-            farBackground.ScrollSpeed = data.farSpeed;
-            middleBackground.ScrollSpeed = data.middleSpeed;
-            nearBackground.ScrollSpeed = data.nearSpeed;
+	public void SetStage(int stageId) {
+		if (stageBackgrounds == null)
+			return;
 
-            Debug.Log($"ステージ {stageId} の背景を設定しました。");
-            return;
-        }
+		foreach (var entry in stageBackgrounds) {
+			if (entry == null ||
+				entry.backgroundData == null ||
+				entry.stageId != stageId) {
+				continue;
+			}
 
-        Debug.LogWarning(
-            $"ステージ {stageId} の背景設定が見つかりません。"
-        );
-    }
+			ApplyBackground(entry.backgroundData);
+			Debug.Log($"ステージ {stageId} の背景を設定しました。");
+			return;
+		}
+
+		Debug.LogWarning($"ステージ {stageId} の背景設定が見つかりません。");
+	}
+
+	private void ApplyBackground(StageBackgroundData data) {
+		if (farBackground != null) {
+			farBackground.SetSprites(data.farBackground);
+			farBackground.ScrollSpeed = data.farSpeed;
+		}
+
+		if (middleBackground != null) {
+			middleBackground.SetSprites(data.middleBackground);
+			middleBackground.ScrollSpeed = data.middleSpeed;
+		}
+
+		if (nearBackground != null) {
+			nearBackground.SetSprites(data.nearBackground);
+			nearBackground.ScrollSpeed = data.nearSpeed;
+		}
+	}
 }

@@ -347,7 +347,7 @@ public class PlayerDanmakuEmitter : MonoBehaviour
 
         if (SEManager.Instance != null)
         {
-            SEManager.Instance.Play(SEPath.SHOT2, 0.1f);
+            SEManager.Instance.Play(SEPath.SHOT1, 0.1f);
         }
 
         // ⭕ 修正：すべての引数に「名前（引数名:）」を明示的に指定して、順番のねじれを完全にロック！

@@ -775,6 +775,7 @@ GameObject:
   - component: {fileID: 83275708}
   - component: {fileID: 83275707}
   - component: {fileID: 83275709}
+  - component: {fileID: 83275710}
   m_Layer: 0
   m_Name: Image
   m_TagString: Untagged
@@ -854,10 +855,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 1908808657}
   fillImage: {fileID: 1865548259}
   timerText: {fileID: 689876111}
   cooldownFillAlpha: 0.5
+--- !u!114 &83275710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 83275705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22558f87fc57dcd478ffe26152fe1846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &85717137
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1690,6 +1704,7 @@ GameObject:
   - component: {fileID: 155597176}
   - component: {fileID: 155597175}
   - component: {fileID: 155597177}
+  - component: {fileID: 155597178}
   m_Layer: 0
   m_Name: Image
   m_TagString: Untagged
@@ -1769,10 +1784,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 2133623179}
   fillImage: {fileID: 1568307938}
   timerText: {fileID: 2038385594}
   cooldownFillAlpha: 0.5
+--- !u!114 &155597178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 155597173}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22558f87fc57dcd478ffe26152fe1846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &164048154
 GameObject:
   m_ObjectHideFlags: 0
@@ -2831,6 +2859,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 1300693976}
   fillImage: {fileID: 1567581957}
   timerText: {fileID: 680627819}
@@ -14683,6 +14712,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 368049787}
   fillImage: {fileID: 1535650142}
   timerText: {fileID: 463796616}
@@ -16765,6 +16795,7 @@ GameObject:
   - component: {fileID: 1000586604}
   - component: {fileID: 1000586603}
   - component: {fileID: 1000586605}
+  - component: {fileID: 1000586606}
   m_Layer: 0
   m_Name: Image
   m_TagString: Untagged
@@ -16844,10 +16875,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 1093686299}
   fillImage: {fileID: 392716300}
   timerText: {fileID: 1381949418}
   cooldownFillAlpha: 0.5
+--- !u!114 &1000586606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000586601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22558f87fc57dcd478ffe26152fe1846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1003480201
 GameObject:
   m_ObjectHideFlags: 0
@@ -22005,6 +22049,7 @@ GameObject:
   - component: {fileID: 1263652151}
   - component: {fileID: 1263652152}
   - component: {fileID: 1263652153}
+  - component: {fileID: 1263652154}
   m_Layer: 0
   m_Name: ArBar
   m_TagString: Untagged
@@ -22120,6 +22165,18 @@ MonoBehaviour:
   _minPulseAlpha: 0.5
   _myPlayerMove: {fileID: 1872656870}
   _myStatus: {fileID: 1872656874}
+--- !u!114 &1263652154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1263652149}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22558f87fc57dcd478ffe26152fe1846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1265641734
 GameObject:
   m_ObjectHideFlags: 0
@@ -26665,6 +26722,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 248776421}
   fillImage: {fileID: 1912546317}
   timerText: {fileID: 449714244}
@@ -29709,6 +29767,7 @@ GameObject:
   - component: {fileID: 1667510109}
   - component: {fileID: 1667510108}
   - component: {fileID: 1667510110}
+  - component: {fileID: 1667510111}
   m_Layer: 0
   m_Name: Image
   m_TagString: Untagged
@@ -29788,10 +29847,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 1384390826}
   fillImage: {fileID: 472254520}
   timerText: {fileID: 1082179185}
   cooldownFillAlpha: 0.5
+--- !u!114 &1667510111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1667510106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22558f87fc57dcd478ffe26152fe1846, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1680140585
 GameObject:
   m_ObjectHideFlags: 0
@@ -29958,6 +30030,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 1056306626}
   fillImage: {fileID: 1271486895}
   timerText: {fileID: 979292025}
@@ -33595,7 +33668,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1910033713
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33610,6 +33683,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   allPlayerRoutes:
   - {fileID: 11400000, guid: 70d64251bc185fc4897ac3dc549c9169, type: 2}
+  loadingScreenCanvas: {fileID: 1808346223}
+  progressBarSlider: {fileID: 829850213}
+  progressText: {fileID: 272367051}
 --- !u!4 &1910033714
 Transform:
   m_ObjectHideFlags: 0

@@ -1527,13 +1527,13 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 248092081}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 170109229}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 619994123}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
@@ -3411,6 +3411,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   allPlayerRoutes:
   - {fileID: 11400000, guid: 70d64251bc185fc4897ac3dc549c9169, type: 2}
+  loadingScreenCanvas: {fileID: 248092081}
+  progressBarSlider: {fileID: 681917386}
+  progressText: {fileID: 577879368}
 --- !u!4 &619994123
 Transform:
   m_ObjectHideFlags: 0
@@ -3423,7 +3426,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 248092085}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!95 &619994124
@@ -10350,6 +10354,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 1153448055}
   fillImage: {fileID: 0}
   timerText: {fileID: 0}
@@ -12909,6 +12914,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e64a2b60a1cd74dbef2f91c6ef4ca0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ownerStatus: {fileID: 0}
   iconImage: {fileID: 171914569}
   fillImage: {fileID: 0}
   timerText: {fileID: 0}
@@ -14963,7 +14969,6 @@ SceneRoots:
   - {fileID: 1052531139}
   - {fileID: 1528592942}
   - {fileID: 879362425}
-  - {fileID: 248092085}
   - {fileID: 195604193}
   - {fileID: 225154831}
   - {fileID: 1815415920}

@@ -58,7 +58,7 @@ public class DanmakuController : MonoBehaviour
             if (oppStatus != null && oppStatus.isSpellCardActive && oppStatus.characterData != null)
             {
                 // 相手が現在「傲慢（PrideInversion）」の領域を展開している場合
-                if (oppStatus.characterData.vjtEffectType == VJTEffectType.PrideInversion)
+                if (oppStatus.characterData.vjtEffectType == VJTEffectType.PrideInversion && !GameModeManager.IsStoryMode)
                 {
                     // 🚨 例外救済盾：自分が「虚無パッシブ（NihilityFieldCancel）」を持っているなら、この反転デバフを完全シャットアウト！
                     if (hitHandler != null && hitHandler.GetComponentInParent<PlayerStatusManager>() != null &&

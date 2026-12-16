@@ -758,18 +758,18 @@ public class PlayerStatusManager : MonoBehaviour
             if (!isRoundEnded)
             {
                 bool isULTActive = (myEmitter != null && myEmitter.IsUltimateSkillActive);
-                // 🌟【修正の核心】：ULT（EXスキル）が稼働中（isULTActive == true）の間は、領域の残りタイマー（spellTimer）を減らさずにストップする！
-                if (!isULTActive)
-                {
-                    spellTimer -= Time.deltaTime;
-                }
+				// 🌟【修正の核心】：ULT（EXスキル）が稼働中（isULTActive == true）の間は、領域の残りタイマー（spellTimer）を減らさずにストップする！
+				bool hasSpellTimeLimit = !GameModeManager.IsStoryMode;
 
-                // =========================================================================
-                // 🌟【最重要修正】：領域中のアルカナゲージの制御
-                // 💡 必殺技（EX）がすでに使用された後、または領域展開中にゲージが0になっている間は、
-                //    領域が終了するまでゲージを完全に「0%」で固定し続けます！
-                // =========================================================================
-                bool hasUsedEXDuringSpell = false;
+				if (!isULTActive && hasSpellTimeLimit) {
+					spellTimer -= Time.deltaTime;
+				}
+				// =========================================================================
+				// 🌟【最重要修正】：領域中のアルカナゲージの制御
+				// 💡 必殺技（EX）がすでに使用された後、または領域展開中にゲージが0になっている間は、
+				//    領域が終了するまでゲージを完全に「0%」で固定し続けます！
+				// =========================================================================
+				bool hasUsedEXDuringSpell = false;
                 PlayerDanmakuEmitter[] activeEmitters = GetComponentsInChildren<PlayerDanmakuEmitter>(true);
                 foreach (var em in activeEmitters)
                 {
@@ -787,24 +787,19 @@ public class PlayerStatusManager : MonoBehaviour
                 if (hasUsedEXDuringSpell || _playerMove.ultimateEnergy <= 0.1f)
                 {
                     _playerMove.ultimateEnergy = 0f; // 👈 領域終了まで0%に完全固定！
-                }
-                else if (!isULTActive)
-                {
-                    // 通常の領域維持中のみ、比率に応じたゲージ減少を許可
-                    float timeRatio = Mathf.Clamp01(spellTimer / totalSpellDuration);
-                    _playerMove.ultimateEnergy = initialUltimateEnergy * timeRatio;
-                }
+                } else if (!isULTActive && hasSpellTimeLimit && totalSpellDuration > 0f) {
+					float timeRatio = Mathf.Clamp01(spellTimer / totalSpellDuration);
+					_playerMove.ultimateEnergy = initialUltimateEnergy * timeRatio;
+				}
 
-                // キャラクター固有の領域効果（フィールド・デバフ）の執行
-                ExecuteFieldEffectToOpponent();
-
-                if (spellTimer <= 0f)
-                {
-                    spellTimer = 0f;
-                    _playerMove.ultimateEnergy = 0f;
-                    DeactivateSpellCard(false);
-                }
-            }
+				// キャラクター固有の領域効果（フィールド・デバフ）の執行
+				ExecuteFieldEffectToOpponent();
+				if (hasSpellTimeLimit && spellTimer <= 0f) {
+					spellTimer = 0f;
+					_playerMove.ultimateEnergy = 0f;
+					DeactivateSpellCard(false);
+				}
+			}
 
             // ライフバーのアニメーション追従
             if (isAnimatingSpellBar)
@@ -1640,7 +1635,7 @@ public class PlayerStatusManager : MonoBehaviour
             PlayerStatusManager oppStatus = _playerMove.Opponent.GetComponent<PlayerStatusManager>();
             if (oppStatus != null && oppStatus.isSpellCardActive && oppStatus.characterData != null)
             {
-                if (oppStatus.characterData.vjtEffectType == VJTEffectType.NihilityField)
+                if (oppStatus.characterData.vjtEffectType == VJTEffectType.NihilityField && !GameModeManager.IsStoryMode)
                 {
                     // 🚨 例外救済盾（虚無 VS 虚無）：
                     // 自分が領域デバフ完全無効化パッシブ「NihilityFieldCancel」のチェックを行っている場合だけは、
@@ -2335,7 +2330,7 @@ public class PlayerStatusManager : MonoBehaviour
             if (oppStatus != null && oppStatus.isSpellCardActive && oppStatus.characterData != null)
             {
                 // 相手の領域効果が「怠惰（SlothStagnation）」である場合
-                if (oppStatus.characterData.vjtEffectType == VJTEffectType.SlothStagnation)
+                if (oppStatus.characterData.vjtEffectType == VJTEffectType.SlothStagnation && !GameModeManager.IsStoryMode)
                 {
                     // 🚨 自分が「虚無パッシブ（NihilityFieldCancel）」を持っているなら、この領域デバフごと完全に踏み倒して無効化！
                     if (HasPassiveSkill(PassiveSkillType.NihilityFieldCancel)) return false;
@@ -2406,7 +2401,7 @@ public class PlayerStatusManager : MonoBehaviour
         // =========================================================================
         // 💡 核心：デバフを受けようとしている対戦相手（oppStatus）がパッシブ「虚用」を所持している場合、
         //          これ以降の憤怒（スリップダメ）、色欲（判定巨大化）、強欲（自傷）のスイッチ処理を100%完全遮断します！
-        if (oppStatus.HasPassiveSkill(PassiveSkillType.NihilityFieldCancel))
+        if (oppStatus.HasPassiveSkill(PassiveSkillType.NihilityFieldCancel) && GameModeManager.IsStoryMode)
         {
             return;
         }

@@ -2,49 +2,58 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-public class SkillCooldownUI : MonoBehaviour
-{
-    [Header("UI References")]
-    public Image iconImage;        // スキルアイコン
-    public Image fillImage;        // クールタイム用の塗りつぶしImage
-    public TextMeshProUGUI timerText;
+public class SkillCooldownUI : MonoBehaviour {
+	[Header("Player")]
+	[SerializeField] private PlayerStatusManager ownerStatus;
 
-    [Header("Transparency Settings")]
-    [Range(0, 1)]
-    public float cooldownFillAlpha = 0.5f; // ★ 半透明の度合い（デフォルトは50%）
+	[Header("UI References")]
+	public Image iconImage;
+	public Image fillImage;
+	public TextMeshProUGUI timerText;
 
-    public void SetSkillIcon(Sprite sprite)
-    {
-        if (iconImage != null)
-        {
-            iconImage.sprite = sprite;
-        }
-    }
+	[Header("Transparency Settings")]
+	[Range(0, 1)]
+	public float cooldownFillAlpha = 0.5f;
 
-    public void UpdateCooldown(float currentTimer, float maxCooldown)
-    {
-        if (currentTimer > 0)
-        {
-            // 残り時間の表示
-            timerText.gameObject.SetActive(true);
-            timerText.text = currentTimer.ToString("F1") + "s";
+	private void Awake() {
+		if (ownerStatus == null)
+			ownerStatus = GetComponentInParent<PlayerStatusManager>(true);
 
-            // Fill量を計算し、半透明を適用
-            if (fillImage != null && maxCooldown > 0)
-            {
-                fillImage.fillAmount = currentTimer / maxCooldown;
+		if (GameModeManager.IsStoryMode &&
+			ownerStatus != null &&
+			ownerStatus.playerId == 2) {
+			foreach (Graphic graphic in GetComponentsInChildren<Graphic>(true))
+				graphic.enabled = false;
 
-                // ★ 修正：色のアルファ値を設定した値に更新する
-                Color c = fillImage.color;
-                c.a = cooldownFillAlpha;
-                fillImage.color = c;
-            }
-        }
-        else
-        {
-            // クールタイム終了時
-            timerText.gameObject.SetActive(false);
-            if (fillImage != null) fillImage.fillAmount = 0;
-        }
-    }
+			foreach (SpriteRenderer sprite in GetComponentsInChildren<SpriteRenderer>(true))
+				sprite.enabled = false;
+		}
+	}
+
+	public void SetSkillIcon(Sprite sprite) {
+		if (iconImage != null)
+			iconImage.sprite = sprite;
+	}
+
+	public void UpdateCooldown(float currentTimer, float maxCooldown) {
+		if (timerText != null) {
+			timerText.gameObject.SetActive(currentTimer > 0);
+
+			if (currentTimer > 0)
+				timerText.text = currentTimer.ToString("F1") + "s";
+		}
+
+		if (fillImage == null)
+			return;
+
+		if (currentTimer > 0 && maxCooldown > 0) {
+			fillImage.fillAmount = currentTimer / maxCooldown;
+
+			Color color = fillImage.color;
+			color.a = cooldownFillAlpha;
+			fillImage.color = color;
+		} else {
+			fillImage.fillAmount = 0;
+		}
+	}
 }

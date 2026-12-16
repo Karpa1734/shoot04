@@ -163,7 +163,7 @@ public class SkillManager : MonoBehaviour
             {
                 regenMultiplier = 2.0f;
 
-                if (statusManager.characterData != null && statusManager.characterData.vjtEffectType == VJTEffectType.GreedCast)
+                if (statusManager.characterData != null && statusManager.characterData.vjtEffectType == VJTEffectType.GreedCast && !GameModeManager.IsStoryMode)
                 {
                     regenMultiplier *= 1.5f;
                 }
@@ -174,7 +174,7 @@ public class SkillManager : MonoBehaviour
                 PlayerStatusManager oppStatus = playerMove.Opponent.GetComponent<PlayerStatusManager>();
                 if (oppStatus != null && oppStatus.isSpellCardActive && oppStatus.characterData != null)
                 {
-                    if (oppStatus.characterData.vjtEffectType == VJTEffectType.GreedCast)
+                    if (oppStatus.characterData.vjtEffectType == VJTEffectType.GreedCast && !GameModeManager.IsStoryMode)
                     {
                         regenMultiplier *= 0.5f;
                     }
@@ -262,8 +262,10 @@ public class SkillManager : MonoBehaviour
                 }
             }
         }
-
-        if (vjtPressed && !GameModeManager.IsStoryMode)
+		if (GameModeManager.IsStoryMode) {
+			vjtPressed = false;
+		}
+		if (vjtPressed && !GameModeManager.IsStoryMode)
         {
             Debug.Log($"<color=orange>🔮 [VJT INPUT SUCCESS] Player {playerMove.playerId} の領域入力が完全成立！</color>");
             statusManager.ActivateSpellCard();
