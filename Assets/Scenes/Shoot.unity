@@ -12072,6 +12072,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetTag: Player
   maxConcurrentSkills: 1
+  bulletClearPulseVisualPrefab: {fileID: 8114646853242806256, guid: 8b32be05a241e0c48901f596cc4ac7ac, type: 3}
 --- !u!114 &695556699
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32971,6 +32972,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   targetTag: Player
   maxConcurrentSkills: 1
+  bulletClearPulseVisualPrefab: {fileID: 8114646853242806256, guid: 8b32be05a241e0c48901f596cc4ac7ac, type: 3}
 --- !u!114 &1872656879
 MonoBehaviour:
   m_ObjectHideFlags: 0

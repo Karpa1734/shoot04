@@ -256,11 +256,18 @@ public class StageSelectManager : MonoBehaviour
 
     private IEnumerator LoadSceneAsyncRoutine(string sceneName)
     {
-        // ロード画面を表示
-        if (loadingScreenCanvas != null)
-            loadingScreenCanvas.SetActive(true);
+		// ロード画面を表示
+		if (loadingScreenCanvas != null) {
+			LoadingScreenAutoHide autoHide =
+				loadingScreenCanvas.GetComponent<LoadingScreenAutoHide>();
 
-        if (progressBarSlider != null)
+			if (autoHide != null)
+				autoHide.ArmForNextSceneLoad();
+
+			loadingScreenCanvas.SetActive(true);
+		}
+
+		if (progressBarSlider != null)
             progressBarSlider.value = 0f;
 
         if (progressText != null)

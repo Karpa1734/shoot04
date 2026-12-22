@@ -141,9 +141,9 @@ public class CharacterSelectManager : MonoBehaviour
         int actualDataCount = availableCharacters.Count;
         int targetLimit = Mathf.Min(displayCharacterCount, actualDataCount);
 
-        if (!isCleared && targetLimit > 7)
+        if (!isCleared && targetLimit > 8)
         {
-            _selectableCharacterCount = 7;
+            _selectableCharacterCount = 8;
         }
         else
         {
@@ -1094,12 +1094,17 @@ public class CharacterSelectManager : MonoBehaviour
 
 	private IEnumerator LoadSceneAsyncRoutine(string sceneName)
     {
-        if (loadingScreenCanvas != null)
-        {
-            loadingScreenCanvas.SetActive(true);
-        }
+		if (loadingScreenCanvas != null) {
+			LoadingScreenAutoHide autoHide =
+				loadingScreenCanvas.GetComponent<LoadingScreenAutoHide>();
 
-        AsyncOperation asyncOp = SceneManager.LoadSceneAsync(sceneName);
+			if (autoHide != null)
+				autoHide.ArmForNextSceneLoad();
+
+			loadingScreenCanvas.SetActive(true);
+		}
+
+		AsyncOperation asyncOp = SceneManager.LoadSceneAsync(sceneName);
         asyncOp.allowSceneActivation = false;
 
         float fakeProgress = 0f;
