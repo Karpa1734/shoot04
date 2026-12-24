@@ -1,7 +1,6 @@
 ﻿using KanKikuchi.AudioManager;
 using System.Collections;
 using UnityEngine;
-using static UnityEditor.PlayerSettings;
 
 /// <summary>
 /// GreedのZスキル風に、自機狙いN-way弾を連射するスペルカード。

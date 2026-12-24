@@ -45,50 +45,36 @@ public class InputManager : MonoBehaviour
         _actionAsset.Enable();
         InitializeDeviceAssignments();
     }
+	private void InitializeDeviceAssignments() {
+		AssignDevices(
+			_actionAsset.FindActionMap("Player1"),
+			_actionAsset.FindActionMap("Player2"));
+	}
+	private void AssignDevices(InputActionMap p1Map, InputActionMap p2Map) {
+		if (p1Map == null || p2Map == null) {
+			Debug.LogError("入力アクションマップが見つかりません。マップ名を確認してください。");
+			return;
+		}
 
-    /// <summary>
-    /// 🎮 コントローラー2台の接続を検知し、1Pと2Pのアクションマップへ完全に1台ずつ排他割り当てする
-    /// </summary>
-    private void InitializeDeviceAssignments()
-    {
-        var allGamepads = Gamepad.all;
+		var gamepads = Gamepad.all;
+		Keyboard keyboard = Keyboard.current;
 
-        InputActionMap p1Map = _actionAsset.FindActionMap("Player1");
-        InputActionMap p2Map = _actionAsset.FindActionMap("Player2");
+		// 1Pはキーボードと1台目のパッド
+		if (keyboard != null && gamepads.Count > 0)
+			p1Map.devices = new InputDevice[] { keyboard, gamepads[0] };
+		else if (keyboard != null)
+			p1Map.devices = new InputDevice[] { keyboard };
+		else if (gamepads.Count > 0)
+			p1Map.devices = new InputDevice[] { gamepads[0] };
+		else
+			p1Map.devices = System.Array.Empty<InputDevice>();
 
-        if (allGamepads.Count >= 2)
-        {
-            Debug.Log("🎮 コントローラー2台検知");
-
-            if (p1Map != null)
-            {
-                p1Map.devices = new InputDevice[]
-                {
-            allGamepads[0],
-            Keyboard.current
-                };
-            }
-
-            if (p2Map != null)
-            {
-                p2Map.devices = new InputDevice[]
-                {
-            allGamepads[1]
-                };
-            }
-        }
-        else if (allGamepads.Count == 1)
-        {
-            Debug.Log("<color=yellow>🎮【InputSystem】コントローラー1台検知。1P=Pad[0]、2P=キーボードに分離します。</color>");
-
-            if (p1Map != null) p1Map.devices = new InputDevice[] { allGamepads[0] };
-            if (p2Map != null) p2Map.devices = new InputDevice[] { Keyboard.current };
-        }
-        else
-        {
-            Debug.Log("<color=orange>⌨️【InputSystem】コントローラー未接続。</color>");
-            if (p1Map != null) p1Map.devices = null;
-            if (p2Map != null) p2Map.devices = null;
-        }
-    }
+		// 2Pは2台目のパッド。なければキーボード
+		if (gamepads.Count >= 2)
+			p2Map.devices = new InputDevice[] { gamepads[1] };
+		else if (keyboard != null)
+			p2Map.devices = new InputDevice[] { keyboard };
+		else
+			p2Map.devices = System.Array.Empty<InputDevice>();
+	}
 }

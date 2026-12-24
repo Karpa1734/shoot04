@@ -20,7 +20,7 @@ MonoBehaviour:
   rankSpellZone: 5
   characterName: Alniel
   imageColor: {r: 1, g: 1, b: 1, a: 1}
-  characterSprite: {fileID: 0}
+  characterSprite: {fileID: 21300000, guid: 1fc4dd8766172724099ef29b5c4abaf7, type: 3}
   spellCardName: "\u300C\u2606\u2606\u2606\u2606\u300D"
   customPassiveName: "\u71C3\u3048\u4E0A\u304C\u308B\u6012\u308A"
   customPassiveDescription: "\u88AB\u5F3E\u6642\u306B\u653B\u6483\u529B\u304C\u4E0A\u6607\u3059\u308B"
@@ -44,7 +44,7 @@ MonoBehaviour:
   vjtEffectType: 8
   skillZ:
     skillName: "\u932C\u91D1\u5263\u30B4\u30FC\u30EB\u30C9\u30A2\u30BE\u30C3\u30C8"
-    skillIcon: {fileID: 21300000, guid: 2e4c353f323c3f34b9ebbd5eeed3e752, type: 3}
+    skillIcon: {fileID: 21300000, guid: 47580e846c9635c42a153553b418970f, type: 3}
     skillDescription: 
     patternType: 0
     bulletData: {fileID: 11400000, guid: 5619ad4038bf44744978ff57297d1c09, type: 2}
@@ -65,7 +65,7 @@ MonoBehaviour:
     aiPriorityWeight: 0
   skillX:
     skillName: "\u865A\u98FE\u306E\u8CA1\u8CA8"
-    skillIcon: {fileID: 21300000, guid: 740ee69dee449674d92d64c732a964ab, type: 3}
+    skillIcon: {fileID: 21300000, guid: 89ea24fc76a099d44af91b51d5ec04eb, type: 3}
     skillDescription: 
     patternType: 18
     bulletData: {fileID: 11400000, guid: ab3c1438b2ab1ad4787e65a58f3ea837, type: 2}
@@ -86,7 +86,7 @@ MonoBehaviour:
     aiPriorityWeight: 0
   skillC:
     skillName: "\u30A2\u30EB\u30B1\u30DF\u30FC\u30D5\u30E9\u30C3\u30B7\u30E5"
-    skillIcon: {fileID: 21300000, guid: b351b8db71d0f994e9b172445ec0ee9a, type: 3}
+    skillIcon: {fileID: 21300000, guid: 40d3fb5bf46c97b4e85c8fef7dafd693, type: 3}
     skillDescription: 
     patternType: 18
     bulletData: {fileID: 11400000, guid: a75c7487702a1a846a7ba3d475219b0a, type: 2}
@@ -107,10 +107,10 @@ MonoBehaviour:
     aiPriorityWeight: 0
   skillV:
     skillName: "\u30DE\u30B0\u30CD\u30C3\u30C8\u30B9\u30EC\u30A4\u30D6"
-    skillIcon: {fileID: 21300000, guid: 467c361a2ad62174fa23d22b481dd4d8, type: 3}
+    skillIcon: {fileID: 21300000, guid: c91519b935dfa5842bca08324d8ffc44, type: 3}
     skillDescription: 
     patternType: 13
-    bulletData: {fileID: 0}
+    bulletData: {fileID: 11400000, guid: 260a096df65da004bbad4ed3d9d4223b, type: 2}
     multiBulletDatas: []
     trailBulletData: {fileID: 0}
     cooldown: 15

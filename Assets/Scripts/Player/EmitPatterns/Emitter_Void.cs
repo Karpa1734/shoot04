@@ -7,21 +7,22 @@ public class Emitter_Void : PlayerDanmakuEmitter
 	[SerializeField] private GameObject bulletClearPulseVisualPrefab;
 	protected override IEnumerator ExecuteSkillZ(PlayerSkillData.SkillSettings s)
     {
+		Debug.Log("Z");
         yield return StartCoroutine(SkillTempleteZ(s));
     }
-    protected override IEnumerator ExecuteSkillX(PlayerSkillData.SkillSettings s)
-    {
-        yield return StartCoroutine(SkillTempleteX(s));
+    protected override IEnumerator ExecuteSkillX(PlayerSkillData.SkillSettings s) {
+		Debug.Log("X");
+		yield return StartCoroutine(SkillTempleteX(s));
     }
 
-    protected override IEnumerator ExecuteSkillC(PlayerSkillData.SkillSettings s)
-    {
-        yield return StartCoroutine(SkillTempleteC(s));
+    protected override IEnumerator ExecuteSkillC(PlayerSkillData.SkillSettings s) {
+		Debug.Log("C");
+		yield return StartCoroutine(SkillTempleteC(s));
     }
 
-    protected override IEnumerator ExecuteSkillV(PlayerSkillData.SkillSettings s)
-    {
-        yield return StartCoroutine(ChargeAndExecuteBulletClearPulse(s));
+    protected override IEnumerator ExecuteSkillV(PlayerSkillData.SkillSettings s) {
+		Debug.Log("V");
+		yield return StartCoroutine(ChargeAndExecuteBulletClearPulse(s));
     }
 
     protected override IEnumerator ExecuteSkillEX(PlayerSkillData.SkillSettings s)

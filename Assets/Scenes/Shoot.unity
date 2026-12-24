@@ -31382,6 +31382,7 @@ GameObject:
   - component: {fileID: 1808346226}
   - component: {fileID: 1808346225}
   - component: {fileID: 1808346224}
+  - component: {fileID: 1808346228}
   m_Layer: 5
   m_Name: LoadPanel
   m_TagString: Untagged
@@ -31472,6 +31473,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1808346228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1808346223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d549483dc26e4b43bde48cdbdd47602, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1810326689
 GameObject:
   m_ObjectHideFlags: 0
@@ -33497,6 +33510,13 @@ MonoBehaviour:
     normalSprite: {fileID: 21300000, guid: 9d01e52d3d203d14197a42080a33ddb5, type: 3}
     damagedSprite: {fileID: 21300000, guid: 30a15ec612d06f84883a9f282cc77d9c, type: 3}
     colorLetter: O
+  - characterName: Alniel
+    emotionSprites:
+    - {fileID: 21300000, guid: bdae5e1257f994542bcf39c63ed8ae6d, type: 3}
+    - {fileID: 21300000, guid: 697f49e4ff9bb15469d769b74ea11b3a, type: 3}
+    normalSprite: {fileID: 21300000, guid: bdae5e1257f994542bcf39c63ed8ae6d, type: 3}
+    damagedSprite: {fileID: 21300000, guid: 697f49e4ff9bb15469d769b74ea11b3a, type: 3}
+    colorLetter: W
   csvDatabase:
   - matchCombinationName: Karin_vs_Charlotte
     p1WinCSV: {fileID: 4900000, guid: 8611c7f862d25684280ee393d1d29d04, type: 3}
@@ -33561,6 +33581,27 @@ MonoBehaviour:
   - matchCombinationName: Eruru_vs_Anzu
     p1WinCSV: {fileID: 4900000, guid: 832317f00d69c7d4d8cdb632dba94401, type: 3}
     p2WinCSV: {fileID: 4900000, guid: bed1c4bf62beeda4d9771168acd490df, type: 3}
+  - matchCombinationName: Alniel_vs_Karin
+    p1WinCSV: {fileID: 4900000, guid: 7d5c4cb573a8dad4b8a472d23d031ff1, type: 3}
+    p2WinCSV: {fileID: 4900000, guid: ce3b42e9ba8d7f448a830049786a84ca, type: 3}
+  - matchCombinationName: Alniel_vs_Charlotte
+    p1WinCSV: {fileID: 4900000, guid: a7a9bfae7d28ef048a3637bd6bc2058a, type: 3}
+    p2WinCSV: {fileID: 4900000, guid: 13a7089441284c64a89fe3d9603f7a5e, type: 3}
+  - matchCombinationName: Alniel_vs_Linghua
+    p1WinCSV: {fileID: 4900000, guid: 5ad158aa328ae9b4e86980c0ecf83708, type: 3}
+    p2WinCSV: {fileID: 4900000, guid: 2fa68ae5a2f9f1942b28d6d6b0cd633b, type: 3}
+  - matchCombinationName: Alniel_vs_Loociel
+    p1WinCSV: {fileID: 4900000, guid: b41416ad1c01c664eb9ef1aa85df69fe, type: 3}
+    p2WinCSV: {fileID: 4900000, guid: 3cec2ddec9d255342abb1a6a84b9a1e1, type: 3}
+  - matchCombinationName: Alniel_vs_Shiori
+    p1WinCSV: {fileID: 4900000, guid: 0b09a4e4ad080434ea5bc5b14f3691b7, type: 3}
+    p2WinCSV: {fileID: 4900000, guid: 15445442d046d734bb67fa0f551ab4f0, type: 3}
+  - matchCombinationName: Alniel_vs_Eruru
+    p1WinCSV: {fileID: 4900000, guid: a86defb7ec2be4c4d81f977d06c0f588, type: 3}
+    p2WinCSV: {fileID: 4900000, guid: 4fc1658a036af2f47888639309820577, type: 3}
+  - matchCombinationName: Alniel_vs_Anzu
+    p1WinCSV: {fileID: 4900000, guid: 607c011d4d2920e459c10cedd3739c0e, type: 3}
+    p2WinCSV: {fileID: 4900000, guid: 744dbfd990e5e634fa1bd81e4ae4cbfc, type: 3}
   csvFile: {fileID: 4900000, guid: 1e5d83b6f0037e347920817c186b7ef6, type: 3}
   textSpeed: 0.03
   autoAdvanceDelay: 5
@@ -37026,6 +37067,10 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 854895157, guid: d29b5033959ad5b4a92af0e49964ff4e, type: 3}
+    - target: {fileID: 2529421964184282392, guid: 77c4ce23d9179ce4fbb88e39b9867f7b, type: 3}
+      propertyPath: m_WasSpriteAssigned
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4624612408044852277, guid: 77c4ce23d9179ce4fbb88e39b9867f7b, type: 3}
       propertyPath: m_Radius
       value: 0.06

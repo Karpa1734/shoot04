@@ -184,7 +184,39 @@ public class PlayerDanmakuEmitter : MonoBehaviour
         {
             var data = myStatusMgr.characterData;
 
-            if (s.skillName == data.skillZ.skillName) { StartCoroutine(ExecuteSkillZ(s)); return; }
+			Debug.Log($"[Fire] received skill={s.skillName}");
+
+			if (!PlayerMove.CanShoot) {
+				Debug.LogWarning("[Fire] rejected: CanShoot is false");
+				return;
+			}
+
+			if (myHH != null && myHH.currentState != PlayerHitHandler.PlayerState.Normal) {
+				Debug.LogWarning($"[Fire] rejected: hit state={myHH.currentState}");
+				return;
+			}
+
+			if (s.bulletData == null || s.bulletData.bulletPrefab == null) {
+				Debug.LogWarning($"[Fire] rejected: bullet data/prefab missing for {s.skillName}");
+				return;
+			}
+
+			if (!CanFire(s)) {
+				Debug.LogWarning($"[Fire] rejected by CanFire: {s.skillName}, active={_activeSkillCoroutines}, max={maxConcurrentSkills}");
+				return;
+			}
+
+			// 既存の skillZ / skillX / skillC 判定の後、V判定をログ付きにする
+			if (s.skillName == data.skillV.skillName) {
+				Debug.Log("[Fire] dispatching SkillV");
+				StartCoroutine(ExecuteSkillV(s));
+				return;
+			}
+
+			Debug.LogWarning(
+				$"[Fire] no skill matched. received='{s.skillName}', configured V='{data.skillV.skillName}'");
+
+			if (s.skillName == data.skillZ.skillName) { StartCoroutine(ExecuteSkillZ(s)); return; }
             if (s.skillName == data.skillX.skillName) { StartCoroutine(ExecuteSkillX(s)); return; }
             if (s.skillName == data.skillC.skillName) { StartCoroutine(ExecuteSkillC(s)); return; }
             if (s.skillName == data.skillV.skillName) { StartCoroutine(ExecuteSkillV(s)); return; }

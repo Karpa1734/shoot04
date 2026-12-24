@@ -56,65 +56,47 @@ public class MenuInputManager : MonoBehaviour
         InputSystem.onDeviceChange -= OnDeviceChangeDetected;
     }
 
-    /// <summary>
-    /// 接続されているコントローラーの数に応じて、UI操作デバイスを 1P(UIPl1) と 2P(UIPl2) へリアルタイム動的排他分離する
-    /// </summary>
-    public void InitializeMenuDeviceAssignments()
-    {
-        if (_actionAsset == null) return;
+	private void AssignDevices(InputActionMap p1Map, InputActionMap p2Map) {
+		if (p1Map == null || p2Map == null) {
+			Debug.LogError("入力アクションマップが見つかりません。マップ名を確認してください。");
+			return;
+		}
 
-        // 現在PCに認識されているすべてのゲームパッド（コントローラー）を取得
-        var allGamepads = Gamepad.all;
+		var gamepads = Gamepad.all;
+		Keyboard keyboard = Keyboard.current;
 
-        // アセット内のメニュー用アクションマップ「UIPl1」と「UIPl2」を検索
-        InputActionMap p1MenuMap = _actionAsset.FindActionMap("UIPl1");
-        InputActionMap p2MenuMap = _actionAsset.FindActionMap("UIPl2");
+		// 1Pはキーボードと1台目のパッド
+		if (keyboard != null && gamepads.Count > 0)
+			p1Map.devices = new InputDevice[] { keyboard, gamepads[0] };
+		else if (keyboard != null)
+			p1Map.devices = new InputDevice[] { keyboard };
+		else if (gamepads.Count > 0)
+			p1Map.devices = new InputDevice[] { gamepads[0] };
+		else
+			p1Map.devices = System.Array.Empty<InputDevice>();
 
-        if (allGamepads.Count >= 2)
-        {
-            Debug.Log($"<color=cyan>🎮【MenuInput】コントローラーを2個以上検知。1P=1台目パッド+キーボード、2P=2台目パッドのみに【動的排他分離】します。（接続数: {allGamepads.Count}）</color>");
+		// 2Pは2台目のパッド。なければキーボード
+		if (gamepads.Count >= 2)
+			p2Map.devices = new InputDevice[] { gamepads[1] };
+		else if (keyboard != null)
+			p2Map.devices = new InputDevice[] { keyboard };
+		else
+			p2Map.devices = System.Array.Empty<InputDevice>();
+	}
+	public void InitializeMenuDeviceAssignments() {
+		if (_actionAsset == null) {
+			Debug.LogError("MenuInputManager の Action Asset が設定されていません。");
+			return;
+		}
 
-            // 1P = 1台目ゲームパッド ＋ キーボード全体
-            if (p1MenuMap != null)
-            {
-                p1MenuMap.devices = new InputDevice[] { allGamepads[0], Keyboard.current };
-            }
-
-            // 2P = 2台目ゲームパッドのみ（1P側のパッドやキーボードからの干渉信号を物理遮断！）
-            if (p2MenuMap != null)
-            {
-                p2MenuMap.devices = new InputDevice[] { allGamepads[1] };
-            }
-        }
-        else if (allGamepads.Count == 1)
-        {
-            Debug.Log("<color=yellow>🎮【MenuInput】コントローラーを1個検知。1P=1台目パッド+キーボード、2P=キーボード専用に【動的排他分離】します。</color>");
-
-            // 1P = 1台目ゲームパッド ＋ キーボード全体（矢印キーで動く）
-            if (p1MenuMap != null)
-            {
-                p1MenuMap.devices = new InputDevice[] { allGamepads[0], Keyboard.current };
-            }
-
-            // 2P = キーボードのみ（アセット側のW,A,S,D設定のみに反応させる）
-            if (p2MenuMap != null)
-            {
-                p2MenuMap.devices = new InputDevice[] { Keyboard.current };
-            }
-        }
-        else
-        {
-            Debug.Log("<color=orange>⌨️【MenuInput】コントローラー未接続。メニュー操作のキー割り当てに従って駆動します。</color>");
-
-            if (p1MenuMap != null) p1MenuMap.devices = null;
-            if (p2MenuMap != null) p2MenuMap.devices = null;
-        }
-    }
-
-    /// <summary>
-    /// ゲーム中にデバイスの抜き差しが発生した際に走るUnityイベントコールバック
-    /// </summary>
-    private void OnDeviceChangeDetected(InputDevice device, InputDeviceChange change)
+		AssignDevices(
+			_actionAsset.FindActionMap("UIPl1"),
+			_actionAsset.FindActionMap("UIPl2"));
+	}
+	/// <summary>
+	/// ゲーム中にデバイスの抜き差しが発生した際に走るUnityイベントコールバック
+	/// </summary>
+	private void OnDeviceChangeDetected(InputDevice device, InputDeviceChange change)
     {
         if (change == InputDeviceChange.Added || change == InputDeviceChange.Removed)
         {
